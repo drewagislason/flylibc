@@ -20,6 +20,7 @@ int TcSegFaultCallback(int sig)
   else
     T_Failed("Not SIGEGV", __FILE__, __LINE__);
   ret = FlyTestSummary(m_hSuite);
+  fflush(stdout);   // _Exit() does not flush stdio
   _Exit(ret);
   return 0;
 }
@@ -71,6 +72,7 @@ int TcBadMemCallback(int sig)
   else
     T_Failed("Not SIGEGV", __FILE__, __LINE__);
   ret = FlyTestSummary(m_hSuite);
+  fflush(stdout);   // _Exit() does not flush stdio
   _Exit(ret);
   return 0;
 }
@@ -78,8 +80,13 @@ int TcBadMemCallback(int sig)
 // helper to TcSignalBadMem()
 unsigned * TcBadMemFunc2(unsigned *pu)
 {
+  // A write through a freed pointer is undefined behavior and does NOT reliably fault (malloc
+  // usually keeps the page mapped), and gcc 14 rejects it with -Wuse-after-free. Free the memory,
+  // then return a pointer into the unmapped first page so the access reliably raises SIGSEGV.
+  volatile uintptr_t badAddr = 0x10;
+
   free(pu);
-  return pu;
+  return (unsigned *)badAddr;
 }
 
 // helper to TcSignalBadMem()

@@ -555,7 +555,7 @@ unsigned FlyUtf8SlugCpy(utf8_t *szSlug, const char *szSrc, size_t size, size_t s
     // special case " - " is considered whitespace, allows for sections like:
     // 4.8 - Some Section in Document
     whitespace = 0;
-    if(srcLen >= 3 && isblank(*szSrc) && strchr(g_szFlyStrSlugChars, szSrc[1]) && isblank(szSrc[2]))
+    if(srcLen >= 3 && isblank(*szSrc) && szSrc[1] && strchr(g_szFlyStrSlugChars, szSrc[1]) && isblank(szSrc[2]))
     {
       whitespace = szSrc[1];
       szSrc += 3;

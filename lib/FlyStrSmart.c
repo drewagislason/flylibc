@@ -235,7 +235,8 @@ char * FlyStrSmartNCat(flyStrSmart_t *pStr, const char *sz, size_t len)
     psz = pStr->sz;
     psz += strlen(psz);
     // printf("  pStr->sz %p, psz %p, lenpsz %u\n", pStr->sz, psz, (unsigned)strlen(psz));
-    strncpy(psz, sz, len);
+    len = strnlen(sz, len);   // like strncpy(), stops early at '\0' in sz
+    memcpy(psz, sz, len);
     psz[len] = '\0';
   }
 

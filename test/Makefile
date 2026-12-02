@@ -24,7 +24,8 @@ endif
 DEPS=../inc/Fly.h
 
 # compile local and lib objs the same way
-VPATH = .:../lib
+# search for sources only (not objects), so stale ../lib/out/*.o never satisfy out/*.o
+vpath %.c . ../lib
 
 # output folder
 OUT=out
@@ -92,6 +93,7 @@ OBJ_TEST_KEY = \
 	$(OBJS_TEST_BASE) \
 	$(OUT)/FlyKey.o \
 	$(OUT)/FlyKeyPrompt.o \
+	$(OUT)/FlySignal.o \
 	$(OUT)/test_key.o
 
 OBJ_TEST_LIST = \

@@ -1,4 +1,5 @@
 #include "FlyStr.h"
+#include <unistd.h>
 
 /*-------------------------------------------------------------------------------------------------
   Give info about compiler, such as C99, sizeof(size_t), etc...
@@ -54,7 +55,7 @@ int main(void)
   printf("sizeof(int16_t)   = %zu, INT16_MIN = %i, INT16_MAX= %i\n", sizeof(int16_t), INT16_MIN, INT16_MAX);
   printf("sizeof(int32_t)   = %zu, INT32_MIN = %i, INT32_MAX= %i\n", sizeof(int32_t), INT32_MIN, INT32_MAX);
 #ifdef INT64_MAX
-  printf("sizeof(int64_t)   = %zu, INT64_MIN = %lli, INT64_MAX= %lli\n\n", sizeof(int64_t), INT64_MIN, INT64_MAX);
+  printf("sizeof(int64_t)   = %zu, INT64_MIN = %lli, INT64_MAX= %lli\n\n", sizeof(int64_t), (long long)INT64_MIN, (long long)INT64_MAX);
 #endif
   printf("sizeof(short)     = %zu, min = %u, USHRT_MAX= %u\n", sizeof(unsigned short), 0, USHRT_MAX);
   printf("sizeof(unsigned)  = %zu, min = %u, UINT_MAX= %u\n", sizeof(unsigned), 0, UINT_MAX);
@@ -62,12 +63,17 @@ int main(void)
   printf("sizeof(uint16_t)  = %zu, min = %u, UINT16_MAX= %u\n", sizeof(int16_t), 0, UINT16_MAX);
   printf("sizeof(uint32_t)  = %zu, min = %u, UINT32_MAX= %u\n", sizeof(int32_t), 0, UINT32_MAX);
 #ifdef UINT64_MAX
-  printf("sizeof(uint64_t)  = %zu, min = %llu, UINT64_MAX= %llu\n", sizeof(int64_t), (uint64_t)0, UINT64_MAX);
+  printf("sizeof(uint64_t)  = %zu, min = %llu, UINT64_MAX= %llu\n", sizeof(uint64_t), 0ULL, (unsigned long long)UINT64_MAX);
 #endif
   printf("sizeof(size_t)    = %zu, max = %zu\n\n", sizeof(size_t), SIZE_MAX);
 
   printf("PATH_MAX          = %u\n", PATH_MAX);
+#ifdef ARG_MAX
   printf("ARG_MAX           = %u\n", ARG_MAX);
+#else
+  // glibc/Linux doesn't define ARG_MAX in <limits.h> as it's a runtime limit
+  printf("ARG_MAX           = %ld (sysconf)\n", sysconf(_SC_ARG_MAX));
+#endif
 
   return 0;
 }

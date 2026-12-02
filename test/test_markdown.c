@@ -85,7 +85,7 @@ void TcMd2HtmlImage(void)
   char        szHtml[256];
   unsigned    i;
   unsigned    len;
-  bool_t      fOldDebug;
+  bool_t      fOldDebug = FALSE;
 
   if(FlyTestVerbose())
   {

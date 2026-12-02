@@ -314,34 +314,35 @@ void TcJsonPutComplex(void)
   FlyTestBegin();
 
   // test compact version
-  len = TjPutComplex(NULL, sizeof(szJson), FALSE);
+  len = TjPutComplex(NULL, 0, FALSE);
   if(len != strlen(szJson2Complex))
   {
-    TjLogFailed(len, szJson, strlen(szJson2Complex), szJson2Complex);
+    TjLogFailed(len, "", strlen(szJson2Complex), szJson2Complex);
     FlyTestFailed();
   }
   szJson = FlyAlloc(len + 1);
   if(!szJson)
     FlyTestFailed();
-  len2 = TjPutComplex(szJson, sizeof(szJson), FALSE);
+  len2 = TjPutComplex(szJson, len + 1, FALSE);
   if(len2 != len || strcmp(szJson, szJson2Complex) != 0)
   {
     TjLogFailed(len, szJson, strlen(szJson2Complex), szJson2Complex);
     FlyTestFailed();
   }
   FlyFree(szJson);
+  szJson = NULL;
 
   // test pretty version
-  len = TjPutComplex(NULL, sizeof(szJson), TRUE);
+  len = TjPutComplex(NULL, 0, TRUE);
   if(len != strlen(szJson2ComplexPretty))
   {
-    TjLogFailed(len, szJson, strlen(szJson2ComplexPretty), szJson2ComplexPretty);
+    TjLogFailed(len, "", strlen(szJson2ComplexPretty), szJson2ComplexPretty);
     FlyTestFailed();
   }
   szJson = FlyAlloc(len + 1);
   if(!szJson)
     FlyTestFailed();
-  len2 = TjPutComplex(szJson, sizeof(szJson), TRUE);
+  len2 = TjPutComplex(szJson, len + 1, TRUE);
   if(len2 != len || strcmp(szJson, szJson2ComplexPretty) != 0)
   {
     TjLogFailed(len, szJson, strlen(szJson2ComplexPretty), szJson2ComplexPretty);

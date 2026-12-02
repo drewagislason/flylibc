@@ -62,6 +62,24 @@ typedef unsigned char flyKey_t;
 // backspace
 #define FLY_KEY_BACKSPACE       127  // (Fn-delete on MAC)
 
+/*
+  Cursor (arrow) keys: 24 codes, {Up, Down, Left, Right} x {plain, Ctrl, Alt, Shift, Ctrl-Shift,
+  Alt-Shift}. Alt is the Option key on a Mac. Main xterm encoding is Esc[1;<mod><X>, X = A Up,
+  B Down, C Right, D Left, mod = 1 + Shift(1) + Alt(2) + Ctrl(4) (+ Meta(8), treated as Alt):
+
+    key     plain   Ctrl         Alt          Shift        Ctrl-Shift   Alt-Shift
+    Up      128     136 1;5A     144 1;3A     155 1;2A     224 1;6A     230 1;4A
+    Down    129     137 1;5B     145 1;3B     156 1;2B     225 1;6B     231 1;4B
+    Left    130     138 1;5D     146 1;3D     152 1;2D     226 1;6D     232 1;4D
+    Right   131     139 1;5C     147 1;3C     153 1;2C     227 1;6C     233 1;4C
+
+  Also decoded: Esc O <X> (application cursor mode), Esc[<mod><X> (no "1;"), Esc O <mod><X>,
+  rxvt Esc[a-d (Shift) and Esc O a-d (Ctrl), Esc + any arrow sequence = Alt + that key
+  (Esc Esc[A = Alt-Up, Esc Esc[1;2A = Alt-Shift-Up) and macOS Terminal.app Esc b / Esc f =
+  Alt-Left / Alt-Right. Ctrl-Alt and Ctrl-Alt-Shift have no codes: they fall back to Ctrl and
+  Ctrl-Shift (mod 7 = Ctrl-x, mod 8 = Ctrl-Shift-x).
+*/
+
 // cursor keys
 #define FLY_KEY_UP              128  // 27,91,65
 #define FLY_KEY_DOWN            129  // 27,91,66
@@ -71,25 +89,30 @@ typedef unsigned char flyKey_t;
 #define FLY_KEY_END             133  // 27,79,70     (pseudo key on Mac OS X)
 #define FLY_KEY_PGUP            134  // 27,91,53,126 (pseudo key on Mac OS X)
 #define FLY_KEY_PGDN            135  // 27,91,54,126 (pseudo key on Mac OS X)
-#define FLY_KEY_CTRL_UP         136  // 27, 91, 49, 59, 53, 65
-#define FLY_KEY_CTRL_DOWN       137  // 27, 91, 49, 59, 53, 66
-#define FLY_KEY_CTRL_LEFT       138  // 27, 91, 49, 59, 53, 68
-#define FLY_KEY_CTRL_RIGHT      139  // 27, 91, 49, 59, 53, 67
+#define FLY_KEY_CTRL_UP         136  // 27, 91, 49, 59, 53, 65 (Esc[1;5A)
+#define FLY_KEY_CTRL_DOWN       137  // 27, 91, 49, 59, 53, 66 (Esc[1;5B)
+#define FLY_KEY_CTRL_LEFT       138  // 27, 91, 49, 59, 53, 68 (Esc[1;5D)
+#define FLY_KEY_CTRL_RIGHT      139  // 27, 91, 49, 59, 53, 67 (Esc[1;5C)
 #define FLY_KEY_CTRL_HOME       140  // psuedo key
 #define FLY_KEY_CTRL_END        141  // psuedo key
 #define FLY_KEY_CTRL_PGUP       142  // psuedo key
 #define FLY_KEY_CTRL_PGDN       143  // psuedo key
-#define FLY_KEY_ALT_UP          144  // psuedo key
-#define FLY_KEY_ALT_DOWN        145  // psuedo key
-#define FLY_KEY_ALT_LEFT        146  // 27, 98
-#define FLY_KEY_ALT_RIGHT       147  // 27, 102
+#define FLY_KEY_ALT_UP          144  // Esc[1;3A, Option-Up on Mac
+#define FLY_KEY_ALT_DOWN        145  // Esc[1;3B, Option-Down on Mac
+#define FLY_KEY_ALT_LEFT        146  // Esc[1;3D or 27,98 (Esc b), Option-Left on Mac
+#define FLY_KEY_ALT_RIGHT       147  // Esc[1;3C or 27,102 (Esc f), Option-Right on Mac
 #define FLY_KEY_ALT_HOME        148  // psuedo key
 #define FLY_KEY_ALT_END         149  // psuedo key
 #define FLY_KEY_ALT_PGUP        150  // psuedo key
 #define FLY_KEY_ALT_PGDN        151  // psuedo key
-#define FLY_KEY_SHIFT_LEFT      152  // 27,91,49,59,50,68
-#define FLY_KEY_SHIFT_RIGHT     153  // 27,91,49,59,50,67
+#define FLY_KEY_SHIFT_LEFT      152  // 27,91,49,59,50,68 (Esc[1;2D)
+#define FLY_KEY_SHIFT_RIGHT     153  // 27,91,49,59,50,67 (Esc[1;2C)
 #define FLY_KEY_CTRL_BACKSPACE  154  // 27,91,51,59,53,126
+#define FLY_KEY_SHIFT_UP        155  // Esc[1;2A
+#define FLY_KEY_SHIFT_DOWN      156  // Esc[1;2B
+#define FLY_KEY_SHIFT_HOME      157  // Esc[1;2H
+#define FLY_KEY_SHIFT_END       158  // Esc[1;2F
+#define FLY_KEY_SHIFT_PGUP      159  // Esc[5;2~
 
 // function keys
 #define FLY_KEY_FN1             160  // 27, 79, 80
@@ -148,6 +171,23 @@ typedef unsigned char flyKey_t;
 #define FLY_KEY_ALT_PERIOD      221  // 226, 137, 165
 #define FLY_KEY_ALT_SLASH       222  // 226, 137, 166
 
+// more modified cursor keys: xterm encoding Esc[1;<mod>X, mod = 1 + Shift(1) + Alt(2) + Ctrl(4)
+// Alt = Option on Mac
+#define FLY_KEY_SHIFT_PGDN        223  // Esc[6;2~
+#define FLY_KEY_CTRL_SHIFT_UP     224  // Esc[1;6A
+#define FLY_KEY_CTRL_SHIFT_DOWN   225  // Esc[1;6B
+#define FLY_KEY_CTRL_SHIFT_LEFT   226  // Esc[1;6D
+#define FLY_KEY_CTRL_SHIFT_RIGHT  227  // Esc[1;6C
+#define FLY_KEY_CTRL_SHIFT_HOME   228  // Esc[1;6H
+#define FLY_KEY_CTRL_SHIFT_END    229  // Esc[1;6F
+#define FLY_KEY_ALT_SHIFT_UP      230  // Esc[1;4A
+#define FLY_KEY_ALT_SHIFT_DOWN    231  // Esc[1;4B
+#define FLY_KEY_ALT_SHIFT_LEFT    232  // Esc[1;4D
+#define FLY_KEY_ALT_SHIFT_RIGHT   233  // Esc[1;4C
+#define FLY_KEY_INSERT            234  // Esc[2~
+#define FLY_KEY_PASTE_BEGIN       235  // pseudo key, bracketed paste start Esc[200~
+#define FLY_KEY_PASTE_END         236  // pseudo key, bracketed paste end   Esc[201~
+
 #define FLY_KEY_IDLE            253  // idle quit waiting for key
 #define FLY_KEY_MENU_ENTER      254  // pseudo key
 #define FLY_KEY_NONE            255  // causes no action
@@ -187,6 +227,8 @@ const flyKey_t   *FlyKeyMacroGet        (unsigned *pNumKeys);
 void              FlyKeyRawEnable   (void);
 void              FlyKeyRawDisable  (void);
 flyKey_t          FlyKeyRawGetKey   (void);
+#define FLY_KEY_LAST_BYTES_MAX  32
+unsigned          FlyKeyLastBytes   (uint8_t *pBytes, unsigned size);
 
 #ifdef __cplusplus
   }

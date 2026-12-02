@@ -153,7 +153,7 @@ void TcFileHome(void)
 
   size = strlen(szPath) + 1;
   memset(&szPath[size], 'a', sizeof(szPath) - size);
-  if(!FlyFileHomeReduce(szPath) || (szPath[0] != szTilde2[0] != 0))
+  if(!FlyFileHomeReduce(szPath) || (szPath[0] != szTilde2[0]))
   {
     FlyTestPrintf("szPath %s\n", szPath);
     FlyTestFailed();    

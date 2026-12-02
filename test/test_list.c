@@ -38,7 +38,7 @@ void TestListPrint(myList_t *pList)
   {
     printf("%p: pNext %11p", pThis, pThis->pNext);
     printf(", pPrev %11p", pThis->pPrev);
-    printf(", %llu:%s\n", pThis->id, pThis->szName);
+    printf(", %llu:%s\n", (unsigned long long)pThis->id, pThis->szName);
     ++nItems;
 
     if(pThis->pNext == pList)
@@ -441,7 +441,6 @@ void TcListRemove(void)
 
   bool_t            fCircular;
   bool_t            fDouble;
-  TcAddSortedArg_t  arg;
   unsigned          i;
 
   FlyTestBegin();
@@ -452,8 +451,6 @@ void TcListRemove(void)
     for(fDouble = 0; fDouble < 2; ++fDouble)
     {
       // initialize list structures
-      arg.fCircular = fCircular;
-      arg.fDouble = fDouble;
       TestListInitArray(NumElements(aData), aUsers, aData);
       if(FlyTestVerbose())
         FlyTestPrintf("\nfCircular %u, fDouble %u\n", fCircular, fDouble);

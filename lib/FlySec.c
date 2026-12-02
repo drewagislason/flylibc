@@ -408,7 +408,7 @@ unsigned FlySecEncode(hSec_t hSec, void *pBuf, const void *pHdr, unsigned hdrLen
         n = dataLen - i;
       else
         n = sizeof(aBlock);
-      memcpy(aBlock, &pData[i], n);
+      memcpy(aBlock, &((const uint8_t *)pData)[i], n);
       n = FlySecPad(aBlock, n);
       AES_CTR_xcrypt_buffer(&pSec->ctx, aBlock, AES_BLOCKLEN);
       memcpy(&pOut[FLY_SEC_PREAMBLE_SIZE + hdrLen + i], aBlock, AES_BLOCKLEN);
@@ -705,7 +705,7 @@ unsigned FlySecDecode(hSec_t hSec, void *pOut, pfnProcessHdr_t pfnProcessHdr, vo
       {
         memcpy(aBlock, &pSec->pStream[FLY_SEC_PREAMBLE_SIZE + hdrLen + i], AES_BLOCKLEN);
         AES_CTR_xcrypt_buffer(&pSec->ctx, aBlock, AES_BLOCKLEN);
-        memcpy(&pOut[i], aBlock, AES_BLOCKLEN);
+        memcpy(&((uint8_t *)pOut)[i], aBlock, AES_BLOCKLEN);
       }
       len = FlySecPadRemove(pOut, len);
     }

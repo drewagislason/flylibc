@@ -72,15 +72,18 @@ typedef enum
 typedef int (*pfnFlyAssert_t)(const char *szExpr, const char *szFile, const char *szFunc, unsigned line);
 void FlyAssertSetExit(pfnFlyAssert_t pfnAssert);
 
+// debug printf to stderr, see lib/FlyDbg.c (a program may define its own; the library's is then not linked)
 int FlyDbgPrintf(const char *szFormat, ...);
 
 // assert and errors
+// FlyAssert(expr) prints the expression. FlyAssertFail(msg) always fails and prints msg, which
+// must be a string, e.g. FlyAssertFail("bad type").
 void       FlyError(const char *szExpr, const char *szFile, const char *szFunc, unsigned line);
 #define    FlyAssert(expr)          ((expr) ? (void)0 : FlyError(#expr, __FILE__, __func__, __LINE__))
-#define    FlyAssertFail(msg)       FlyError(#msg, __FILE__, __func__, __LINE__)
+#define    FlyAssertFail(msg)       FlyError((msg), __FILE__, __func__, __LINE__)
 #if DEBUG
   #define  FlyAssertDbg(expr)       ((expr) ? (void)0 : FlyError(#expr, __FILE__, __func__, __LINE__))
-  #define  FlyAssertDbgFail(msg)    FlyError(#msg, __FILE__, __func__, __LINE__)
+  #define  FlyAssertDbgFail(msg)    FlyError((msg), __FILE__, __func__, __LINE__)
 #else
   #define  FlyAssertDbg(expr)
   #define  FlyAssertDbgFail(msg)

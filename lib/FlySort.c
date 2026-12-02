@@ -89,24 +89,103 @@ void FlySortBubble(void *pArray, unsigned nElem, unsigned elemSize, pfnSortCmp_t
   }
 }
 
-/*!------------------------------------------------------------------------------------------------
-  This is just another name for the librarys qsort_r.
+/*-------------------------------------------------------------------------------------------------
+  Helper to FlySortQSort(). Swap two elements of elemSize bytes.
+-------------------------------------------------------------------------------------------------*/
+static void FlySortSwap(uint8_t *pA, uint8_t *pB, size_t elemSize)
+{
+  uint8_t c;
 
-  NOTE: manpages are often wrong on the order of arguments for the compare function. The correct
-  order is:
+  if(pA != pB)
+  {
+    while(elemSize--)
+    {
+      c     = *pA;
+      *pA++ = *pB;
+      *pB++ = c;
+    }
+  }
+}
+
+/*!------------------------------------------------------------------------------------------------
+  Quicksort an array, passing pArg to the compare function.
+
+  This is a self-contained implementation, it does NOT call the C library qsort_r(), because
+  qsort_r() is not portable: BSD/macOS is qsort_r(base, n, size, arg, cmp(arg, a, b)) while
+  glibc is qsort_r(base, n, size, cmp(a, b, arg), arg), and C11 qsort_s() is different again.
+  The compare function always uses the FlySort order:
 
       typedef int  (*pfnSortCmpEx_t)  (void *pArg, const void *pThis, const void *pThat);
+
+  Median-of-3 Hoare partition, insertion sort for small partitions, and recursion only on the
+  smaller partition so stack depth is O(log n). Like qsort(), the sort is not stable.
 
   @param  pArray    ptr to array of items
   @param  nElem     number of elements in the array
   @param  elemSize  size of each element
-  @param  pfnCmp    compare function
   @param  pArg      argument to compare function. Can be NULL.
+  @param  pfnCmp    compare function
   @return none
 *///-----------------------------------------------------------------------------------------------
 void FlySortQSort(void *pArray, size_t nElem, size_t elemSize, void *pArg, pfnSortCmpEx_t pfnCmp)
 {
-  qsort_r(pArray, nElem, elemSize, pArg, pfnCmp);
+  uint8_t  *pBase = pArray;
+  uint8_t  *pMid;
+  uint8_t  *pLast;
+  size_t    i;
+  size_t    j;
+
+  if(pArray == NULL || pfnCmp == NULL || elemSize == 0)
+    return;
+
+  while(nElem > 8)
+  {
+    // median of 3: order first, middle, last, then put the median (pivot) at pBase[0]
+    pMid  = pBase + (nElem / 2) * elemSize;
+    pLast = pBase + (nElem - 1) * elemSize;
+    if(pfnCmp(pArg, pMid, pBase) < 0)
+      FlySortSwap(pMid, pBase, elemSize);
+    if(pfnCmp(pArg, pLast, pMid) < 0)
+    {
+      FlySortSwap(pLast, pMid, elemSize);
+      if(pfnCmp(pArg, pMid, pBase) < 0)
+        FlySortSwap(pMid, pBase, elemSize);
+    }
+    FlySortSwap(pBase, pMid, elemSize);
+
+    // Hoare partition around pivot at pBase[0]; pivot never moves until the final swap
+    i = 0;
+    j = nElem;
+    for(;;)
+    {
+      do { ++i; } while(i < nElem && pfnCmp(pArg, pBase + i * elemSize, pBase) < 0);
+      do { --j; } while(pfnCmp(pArg, pBase + j * elemSize, pBase) > 0);
+      if(i >= j)
+        break;
+      FlySortSwap(pBase + i * elemSize, pBase + j * elemSize, elemSize);
+    }
+    FlySortSwap(pBase, pBase + j * elemSize, elemSize);
+
+    // [0, j) <= pivot, pivot at j, (j, nElem) >= pivot. Recurse on smaller, loop on larger.
+    if(j < nElem - 1 - j)
+    {
+      FlySortQSort(pBase, j, elemSize, pArg, pfnCmp);
+      pBase += (j + 1) * elemSize;
+      nElem -= j + 1;
+    }
+    else
+    {
+      FlySortQSort(pBase + (j + 1) * elemSize, nElem - 1 - j, elemSize, pArg, pfnCmp);
+      nElem = j;
+    }
+  }
+
+  // insertion sort for small partitions
+  for(i = 1; i < nElem; ++i)
+  {
+    for(j = i; j > 0 && pfnCmp(pArg, pBase + (j - 1) * elemSize, pBase + j * elemSize) > 0; --j)
+      FlySortSwap(pBase + (j - 1) * elemSize, pBase + j * elemSize, elemSize);
+  }
 }
 
 /*!------------------------------------------------------------------------------------------------

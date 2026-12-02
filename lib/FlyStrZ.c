@@ -44,7 +44,7 @@ size_t FlyStrZNCpy(char *szDst, const char *szSrc, size_t size, size_t srcLen)
     if(szDst)
     {
       if(srcLen)
-        strncpy(szDst, szSrc, srcLen);
+        memcpy(szDst, szSrc, srcLen);     // srcLen <= strlen(szSrc), terminated below
       szDst[srcLen] = '\0';
     }
   }

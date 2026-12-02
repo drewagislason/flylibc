@@ -1342,7 +1342,7 @@ void TcStrSlug(void)
 
   // test small size
   if(FlyTestVerbose())
-    FlyTestPrintf("\nSmall 0, 0 sz '%s'\n", aTests[i].sz);
+    FlyTestPrintf("\nSmall 0, 0 sz '%s'\n", aTests[0].sz);
   FlyStrZFill(szSlug, 'A', sizeof(szSlug), sizeof(szSlug));
   len = FlyStrSlug(szSlug, aTests[0].sz, 0, 0);
   lenExp = 0;
@@ -1354,7 +1354,7 @@ void TcStrSlug(void)
 
   // test small size
   if(FlyTestVerbose())
-    FlyTestPrintf("\nSmall 2, 0 sz '%s'\n", aTests[i].sz);
+    FlyTestPrintf("\nSmall 2, 0 sz '%s'\n", aTests[0].sz);
   FlyStrZFill(szSlug, 'A', sizeof(szSlug), sizeof(szSlug));
   len = FlyStrSlug(szSlug, aTests[0].sz, 2, 0);
   lenExp = 1;
@@ -1366,20 +1366,20 @@ void TcStrSlug(void)
 
   // test small size
   if(FlyTestVerbose())
-    FlyTestPrintf("\nSmall 4, 0 sz '%s'\n", aTests[i].sz);
+    FlyTestPrintf("\nSmall 4, 0 sz '%s'\n", aTests[0].sz);
   FlyStrZFill(szSlug, 'A', sizeof(szSlug), sizeof(szSlug));
   len = FlyStrSlug(szSlug, aTests[0].sz, 4, 0);
   lenExp = 3;
   if((len != lenExp) || (strcmp(szSlug, "I-L") != 0))
   {
-    FlyTestPrintf("small 4 => got %u,'%s', expected %u,'%s'\n", i, len, szSlug, lenExp, "I-L");
+    FlyTestPrintf("small 4 => got %u,'%s', expected %u,'%s'\n", len, szSlug, lenExp, "I-L");
     FlyTestFailed();
   }
 
   // test small maxLen
   FlyStrZFill(szSlug, 'A', sizeof(szSlug), sizeof(szSlug));
   if(FlyTestVerbose())
-    FlyTestPrintf("\nSmall sizeof(szLug), 6 sz '%s'\n", aTests[i].sz);
+    FlyTestPrintf("\nSmall sizeof(szLug), 6 sz '%s'\n", aTests[0].sz);
   len = FlyStrSlug(szSlug, aTests[0].sz, sizeof(szSlug), 6);
   lenExp = 4;
   if((len != lenExp) || (strcmp(szSlug, "I-Lo") != 0))
@@ -1548,7 +1548,7 @@ void TcStrReplace(void)
   // verify replaces ok with shorter replacement string
   memset(sz, 'a', sizeof(sz));
   sz[sizeof(sz) - 1] = '\0';
-  strcpy(sz, szQuote);
+  memcpy(sz, szQuote, sizeof(szQuote));   // gcc -O2 false positive with strcpy() here
   len = FlyStrReplace(sz, sizeof(szQuote), "{me}", "am", FLYSTR_REP_ALL);
   if(len != strlen(szQuoteExp) || strcmp(sz, szQuoteExp) != 0)
   {

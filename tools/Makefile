@@ -24,7 +24,8 @@ endif
 DEPS=../inc/Fly.h
 
 # compile local and lib objs the same way
-VPATH = .:../lib
+# search for sources only (not objects), so stale ../lib/out/*.o never satisfy out/*.o
+vpath %.c . ../lib
 
 # output folder
 OUT=out
@@ -56,7 +57,7 @@ OBJ_FLYMD2HTML = \
 	$(OUT)/flymd2html.o \
 	$(OUT)/FlyAssert.o \
 	$(OUT)/FlyCli.o \
-	$(OUT)/FlyDebug.o \
+	$(OUT)/FlyDbg.o \
 	$(OUT)/FlyFile.o \
 	$(OUT)/FlyMarkdown.o \
 	$(OUT)/FlyStr.o \

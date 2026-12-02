@@ -1336,6 +1336,27 @@ const char * FlyStrTrueFalse(bool_t fFlag)
   return (const char *)(fFlag ? "TRUE" : "FALSE");
 }
 
+/*-------------------------------------------------------------------------------------------------
+  Helper to FlyStrDateTime() and FlyStrDateTimeCur(). Formats ISO 8601 "YYYY-MM-DDThh:mm:ss".
+
+  Each field is bounded to its ISO 8601 width (year 0000-9999, others 00-99), so the result is
+  always exactly 19 chars and can never truncate in a 20+ byte buffer. A NULL pInfo (localtime()
+  failed) produces an empty string rather than a crash.
+-------------------------------------------------------------------------------------------------*/
+static void FlyStrDateTimeFmt(char *szDateTime, size_t size, const struct tm *pInfo)
+{
+  if(pInfo == NULL)
+  {
+    if(size)
+      szDateTime[0] = '\0';
+    return;
+  }
+  snprintf(szDateTime, size, "%04u-%02u-%02uT%02u:%02u:%02u",
+          (unsigned)(1900 + pInfo->tm_year) % 10000U, (unsigned)(pInfo->tm_mon + 1) % 100U,
+          (unsigned)pInfo->tm_mday % 100U, (unsigned)pInfo->tm_hour % 100U,
+          (unsigned)pInfo->tm_min % 100U, (unsigned)pInfo->tm_sec % 100U);
+}
+
 /*!------------------------------------------------------------------------------------------------
   From the time parameter, get date/time in ISO 8601 string form. Example: "2019-12-18T14:58:01".
   Local time only. Knows nothing about time zones. Returns separate static string from
@@ -1350,9 +1371,7 @@ const char * FlyStrDateTime(time_t time)
   static char szDateTime[22];
 
   pInfo = localtime(&time);
-  snprintf(szDateTime, sizeof(szDateTime), "%04i-%02i-%02iT%02i:%02i:%02i",
-          1900+pInfo->tm_year, pInfo->tm_mon+1, pInfo->tm_mday, 
-          pInfo->tm_hour,pInfo->tm_min,pInfo->tm_sec);
+  FlyStrDateTimeFmt(szDateTime, sizeof(szDateTime), pInfo);
   return (const char *)szDateTime;
 }
 
@@ -1370,9 +1389,7 @@ const char * FlyStrDateTimeCur(void)
 
   time(&t);
   pInfo = localtime(&t);
-  snprintf(szDateTime, sizeof(szDateTime), "%04i-%02i-%02iT%02i:%02i:%02i",
-          1900+pInfo->tm_year, pInfo->tm_mon+1, pInfo->tm_mday, 
-          pInfo->tm_hour,pInfo->tm_min,pInfo->tm_sec);
+  FlyStrDateTimeFmt(szDateTime, sizeof(szDateTime), pInfo);
   return (const char *)szDateTime;
 }
 
@@ -3677,7 +3694,9 @@ char * FlyStrAllocN(const char *sz, size_t len)
   psz = FlyAlloc(len + 1);
   if(psz)
   {
-    strncpy(psz, sz, len);
+    // sz may be shorter than len (stops at '\0'), or not '\0' terminated at all
+    len = strnlen(sz, len);
+    memcpy(psz, sz, len);
     psz[len] = '\0';
   }
 
@@ -4256,7 +4275,7 @@ unsigned FlyStrSlug(char *szSlug, const char *szSrc, size_t size, size_t srcLen)
     // special case " - " is considered whitespace, allows for sections like:
     // 4.8 - Some Section in Document
     whitespace = 0;
-    if(srcLen >= 3 && isblank(*szSrc) && strchr(g_szFlyStrSlugChars, szSrc[1]) && isblank(szSrc[2]))
+    if(srcLen >= 3 && isblank(*szSrc) && szSrc[1] && strchr(g_szFlyStrSlugChars, szSrc[1]) && isblank(szSrc[2]))
     {
       whitespace = szSrc[1];
       szSrc += 3;
@@ -4579,7 +4598,7 @@ long FlyStrNToL(const char *szNum, char **ppszEnd, int base,
                 unsigned len, unsigned *pDigits, const char *szIgnore)
 {
   const char   *pszDigit;
-  long          val           = 0L;
+  unsigned long val           = 0UL;   // unsigned: overflow wraps (defined), not UB
   unsigned      nDigits       = 0;
   bool_t        fNegative     = FALSE;
   bool_t        fDigitFound;
@@ -4662,11 +4681,11 @@ long FlyStrNToL(const char *szNum, char **ppszEnd, int base,
 
   // return values
   if(fNegative)
-    val = -val;
+    val = 0UL - val;
   if(pDigits)
     *pDigits = nDigits;
   if(ppszEnd)
     *ppszEnd = (char *)szNum;
 
-  return val;
+  return (long)val;
 }

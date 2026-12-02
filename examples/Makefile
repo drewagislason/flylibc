@@ -24,7 +24,8 @@ endif
 DEPS=../inc/Fly.h
 
 # compile local and lib objs the same way
-VPATH = .:../lib
+# search for sources only (not objects), so stale ../lib/out/*.o never satisfy out/*.o
+vpath %.c . ../lib
 
 # output folder
 OUT=out
@@ -68,6 +69,7 @@ OBJ_EXAMPLE_FILEINFO = \
 	$(OUT)/example_fileinfo.o
 
 OBJ_EXAMPLE_KEY = \
+	$(OUT)/FlySignal.o \
 	$(OUT)/FlyKey.o \
 	$(OUT)/example_key.o
 

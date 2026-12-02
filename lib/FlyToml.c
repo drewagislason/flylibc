@@ -1115,7 +1115,7 @@ bool_t FlyTomlAtoBool(const char *szTomlBool)
 long FlyTomlAtol(const char *szTomlInteger)
 {
   const   char *sz  = szTomlInteger;
-  long    val       = 0;
+  unsigned long val = 0;   // unsigned: overflow wraps (defined), not UB
   long    thisVal;
   long    base      = 10;
   bool_t  fNegative = FALSE;
@@ -1174,14 +1174,14 @@ long FlyTomlAtol(const char *szTomlInteger)
       thisVal = *sz - '0';
 
     // multiply the number
-    val = (val * base) + thisVal;
+    val = (val * (unsigned long)base) + (unsigned long)thisVal;
     ++sz;
   }
 
   if(fNegative)
-    val = -1L * val;
+    val = 0UL - val;
 
-  return val;
+  return (long)val;
 }
 
 #if TOML_CFG_DATE

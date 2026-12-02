@@ -267,7 +267,7 @@ bool_t FlyFileFindInPath(char *szPath, unsigned maxSize, const char *szBaseName,
         len = strlen(pszThisPath);
       if(len + 1 + baseLen < maxSize)
       {
-        strncpy(szPath, pszThisPath, len);
+        memcpy(szPath, pszThisPath, len);   // len is exact, terminated by strcpy() below
         szPath[len] = '/';
         strcpy(&szPath[len+1], szBaseName);
         if(FlyFileExistsFile(szPath))
@@ -412,7 +412,7 @@ bool_t FlyFileHomeGet(char *szPath, unsigned size)
       }
       else
       {
-        strncpy(szPath, pszHome, len);
+        memcpy(szPath, pszHome, len);       // len is strlen(), terminated below
         if(!isslash(FlyStrCharLast(pszHome)))
         {
           szPath[len] = '/';

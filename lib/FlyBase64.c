@@ -117,6 +117,8 @@ size_t FlyBase64Decode(uint8_t *pBinary, const char *szBase64, size_t size)
 
   // ignore any trailing padding '=' characters
   len = strlen(szBase64);
+  if(len == 0)
+    return 0;
   psz = &szBase64[len - 1];
   while(*psz == m_padding)
   {
@@ -144,14 +146,12 @@ size_t FlyBase64Decode(uint8_t *pBinary, const char *szBase64, size_t size)
       memcpy(aEncoded, szBase64, thisLen);
       aEncoded[thisLen] = '\0';
       bits = 0;
-      for(i = 0; i < 4; ++i)
+      // only look at thisLen chars: aEncoded[thisLen + 1...] is uninitialized
+      for(i = 0; i < thisLen; ++i)
       {
         psz = strchr(m_szEncoding, aEncoded[i]);
         if(!psz)
-        {
-          binLen = len = 0;
-          break;
-        }
+          return 0;     // illegal base64 char (was: len = 0, then len -= thisLen underflowed)
         bits |= (psz - m_szEncoding) << (18 - (i * 6));
       }
 

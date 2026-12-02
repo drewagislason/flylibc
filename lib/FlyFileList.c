@@ -738,7 +738,7 @@ bool_t FlyFileListRecurse(const char *szPath, unsigned maxDepth, pfnFlyFileListR
   bool_t      fIsFolder   = FALSE;
   bool_t      fWorked     = TRUE;
   unsigned    size;
-  unsigned    len;
+  unsigned    len     = 0;
   unsigned    i;
 
   // process files/folders first, based on input path (which may have wildcard like path/*.c)

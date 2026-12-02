@@ -780,7 +780,7 @@ size_t FlyJsonPut(hFlyJson_t hJson, const char *szKey, flyJsonType_t type, const
       break;
 
       default:
-        FlyAssertFail();
+        FlyAssertFail("bad type");
       break;
     }
 
@@ -847,7 +847,7 @@ size_t FlyJsonPutScalar(hFlyJson_t hJson, flyJsonType_t type, const void *pValue
       break;
 
       default:
-        FlyAssertFail();
+        FlyAssertFail("bad type");
       break;
     }
 
@@ -898,7 +898,7 @@ size_t FlyJsonPutBegin(hFlyJson_t hJson, flyJsonType_t type)
       break;
 
       default:
-        FlyAssertFail();
+        FlyAssertFail("type must be FLYJSON_ARRAY or FLYJSON_OBJ");
       break;
     }
 
@@ -950,7 +950,7 @@ size_t FlyJsonPutEnd(hFlyJson_t hJson, flyJsonType_t type)
         len += sprintf(&psz[len], "}");
       break;
       default:
-      FlyAssertFail();
+      FlyAssertFail("type must be FLYJSON_ARRAY or FLYJSON_OBJ");
       break;
     }
     pJson->len += len;
