@@ -229,6 +229,8 @@ void              FlyKeyRawDisable  (void);
 flyKey_t          FlyKeyRawGetKey   (void);
 #define FLY_KEY_LAST_BYTES_MAX  32
 unsigned          FlyKeyLastBytes   (uint8_t *pBytes, unsigned size);
+/* Decode one complete sequence (implicit timeout at the end). First key, or FLY_KEY_NONE. */
+flyKey_t          FlyKeyDecodeSeq   (const uint8_t *pBytes, unsigned nBytes);
 
 #ifdef __cplusplus
   }

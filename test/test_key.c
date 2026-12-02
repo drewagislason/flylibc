@@ -399,6 +399,34 @@ void FlyTestKeyPrompt2(void)
     FlyKeyPromptFree(hPrompt);
 }
 
+/*!------------------------------------------------------------------------------------------------
+  Non-interactive dump: print each key (code, name, raw bytes) until Enter. Used by the pty/tmux
+  and macOS Terminal.app harnesses to check every combo without a human. Enter ends the test
+  (pass). Esc fails it.
+*///-----------------------------------------------------------------------------------------------
+void FlyTestKeyDump(void)
+{
+  flyKey_t  key;
+
+  FlyTestBegin();
+
+  FlyTestPrintf("DUMP: press keys, ENTER to finish (pass), ESC to fail.\n");
+  while(1)
+  {
+    key = FlyKeyGetKey();
+    if(key == FLY_KEY_IDLE)
+      continue;
+    PrintKeyAndBytes(key);
+    if(key == FLY_KEY_ENTER)
+      break;
+    if(key == FLY_KEY_ESC)
+      FlyTestFailed();
+  }
+
+  FlyTestPassed();
+  FlyTestEnd();
+}
+
 int main(int argc, const char *argv[])
 {
   const char          szName[] = "test_key";
@@ -409,6 +437,7 @@ int main(int argc, const char *argv[])
     { "FlyTestKeyCtrl",     FlyTestKeyCtrl,   "M"   },
     { "FlyTestKeyRawBytes", FlyTestKeyRawBytes, "M" },
     { "FlyTestKeyArrows",   FlyTestKeyArrows, "M"   },
+    { "FlyTestKeyDump",     FlyTestKeyDump,   "M"   },
     { "FlyTestKeyPrompt",   FlyTestKeyPrompt },
     { "FlyTestKeyPrompt2",  FlyTestKeyPrompt2, "M"  },
   };

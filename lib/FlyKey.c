@@ -1481,3 +1481,30 @@ unsigned FlyKeyLastBytes(uint8_t *pBytes, unsigned size)
     memcpy(pBytes, m_aLastBytes, n);
   return n;
 }
+
+/*!------------------------------------------------------------------------------------------------
+  Decode a complete escape (or other) sequence already in memory, as the same decoder FlyKeyGetKey
+  uses, and return the first key. A timeout is fed after the last byte so a trailing Esc or a
+  partial CSI still resolves. Does not change the live FlyKeyGetKey() decoder state.
+
+  @param    pBytes    the bytes, e.g. ESC [ 1 ; 6 D
+  @param    nBytes    number of bytes
+  @return   first decoded key, or FLY_KEY_NONE
+*///-----------------------------------------------------------------------------------------------
+flyKey_t FlyKeyDecodeSeq(const uint8_t *pBytes, unsigned nBytes)
+{
+  sFlyKeyDec_t  dec;
+  flyKey_t      aKeys[FKD_MAX_OUT];
+  unsigned      n = 0;
+  unsigned      i;
+
+  if(pBytes == NULL || nBytes == 0)
+    return FLY_KEY_NONE;
+
+  FlyKeyDecInit(&dec);
+  for(i = 0; i < nBytes && n < FKD_MAX_OUT; ++i)
+    n += FlyKeyDecFeed(&dec, (int)pBytes[i], &aKeys[n], FKD_MAX_OUT - n);
+  if(FlyKeyDecPending(&dec) && n < FKD_MAX_OUT)
+    n += FlyKeyDecFeed(&dec, FKD_TIMEOUT, &aKeys[n], FKD_MAX_OUT - n);
+  return n ? aKeys[0] : FLY_KEY_NONE;
+}
