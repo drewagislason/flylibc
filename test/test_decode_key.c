@@ -1,5 +1,5 @@
 /*!************************************************************************************************
-  @file test_keydecode.c
+  @file test_decode_key.c
 
   @brief  Automated decoder tests for every FlyKey cursor/nav combo
   @copyright 2022 Drew Gislason

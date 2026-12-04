@@ -61,6 +61,12 @@ OBJ_TEST_ANSI = \
 	$(OBJS_TEST_BASE) \
 	$(OUT)/test_ansi.o
 
+OBJ_TEST_CBOR = \
+	$(OBJS_TEST_BASE) \
+	$(OUT)/FlyCbor.o \
+	$(OUT)/FlyJson.o \
+	$(OUT)/test_cbor.o
+
 OBJ_TEST_CLI = \
 	$(OBJS_TEST_BASE) \
 	$(OUT)/test_cli.o
@@ -96,11 +102,11 @@ OBJ_TEST_KEY = \
 	$(OUT)/FlySignal.o \
 	$(OUT)/test_key.o
 
-OBJ_TEST_KEYDECODE = \
+OBJ_TEST_DECODE_KEY = \
 	$(OBJS_TEST_BASE) \
 	$(OUT)/FlyKey.o \
 	$(OUT)/FlySignal.o \
-	$(OUT)/test_keydecode.o
+	$(OUT)/test_decode_key.o
 
 OBJ_TEST_LIST = \
 	$(OBJS_TEST_BASE) \
@@ -177,8 +183,8 @@ OBJ_FLY_SERVER = \
 	$(OUT)/FlySocket.o \
 	$(OUT)/test_server.o
 
-TEST_CASES = test_aes test_ansi test_base64 test_cli test_example test_file test_flist test_json test_key test_keydecode \
-  test_list test_log test_markdown test_sec test_semver test_signal test_smart test_sort test_str \
+TEST_CASES = test_aes test_ansi test_base64 test_cbor test_cli test_example test_file test_flist test_json test_key \
+  test_decode_key test_list test_log test_markdown test_sec test_semver test_signal test_smart test_sort test_str \
   test_time test_toml test_utf8
 
 .PHONY: clean mkout SayAll SayDone
@@ -207,6 +213,10 @@ test_base64: mkout $(OBJ_TEST_BASE64)
 	$(CC) $(LFLAGS) $@ $(OBJ_TEST_BASE64)
 	@echo Linked $@ ...
 
+test_cbor: mkout $(OBJ_TEST_CBOR)
+	$(CC) $(LFLAGS) $@ $(OBJ_TEST_CBOR)
+	@echo Linked $@ ...
+
 test_cli: mkout $(OBJ_TEST_CLI)
 	$(CC) $(LFLAGS) $@ $(OBJ_TEST_CLI)
 	@echo Linked $@ ...
@@ -231,8 +241,8 @@ test_key: mkout $(OBJ_TEST_KEY)
 	$(CC) $(LFLAGS) $@ $(OBJ_TEST_KEY)
 	@echo Linked $@ ...
 
-test_keydecode: mkout $(OBJ_TEST_KEYDECODE)
-	$(CC) $(LFLAGS) $@ $(OBJ_TEST_KEYDECODE)
+test_decode_key: mkout $(OBJ_TEST_DECODE_KEY)
+	$(CC) $(LFLAGS) $@ $(OBJ_TEST_DECODE_KEY)
 	@echo Linked $@ ...
 
 test_list: mkout $(OBJ_TEST_LIST)

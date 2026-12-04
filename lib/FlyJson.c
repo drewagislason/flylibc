@@ -882,7 +882,15 @@ size_t FlyJsonPutBegin(hFlyJson_t hJson, flyJsonType_t type)
     switch(type)
     {
       case FLYJSON_ARRAY:
+        if(pJson->level > 0)
+        {
+          if(pJson->count[pJson->level] != 0)
+            len += sprintf(&psz[len], ",");
+          if(pJson->fPretty)
+            len += sprintf(&psz[len], "\n%*s", pJson->indent * pJson->level, "");
+        }
         len += sprintf(&psz[len], "[");
+        pJson->count[pJson->level] += 1;
       break;
 
       case FLYJSON_OBJ:

@@ -93,6 +93,7 @@ FlyAes         | y  | A small implementation of the AES algorithm
 FlyAnsi        | y  | Ansi terminal codes for color and positioning text
 FlyAssert      | y  | Custom Asserts with or without stack trace
 FlyCard        |    | For card games: generic deck and card handling
+FlyCbor        | y  | Encode and decode CBOR (RFC 8949), the binary cousin of JSON
 FlyCli         |    | Easily process command-line options and arguments
 FlyFile        |    | File creation/deletion/listing/conversion utilities
 FlyJson        | y  | Parse and write JSON files

@@ -8,6 +8,7 @@ cc FlyAnsi.c -c -I. -I../inc/ -Wall -Werror -o ./out/FlyAnsi.o
 cc FlyAssert.c -c -I. -I../inc/ -Wall -Werror -o ./out/FlyAssert.o
 cc FlyBase64.c -c -I. -I../inc/ -Wall -Werror -o ./out/FlyBase64.o
 cc FlyCard.c -c -I. -I../inc/ -Wall -Werror -o ./out/FlyCard.o
+cc FlyCbor.c -c -I. -I../inc/ -Wall -Werror -o ./out/FlyCbor.o
 cc FlyCli.c -c -I. -I../inc/ -Wall -Werror -o ./out/FlyCli.o
 cc FlyFile.c -c -I. -I../inc/ -Wall -Werror -o ./out/FlyFile.o
 cc FlyFileList.c -c -I. -I../inc/ -Wall -Werror -o ./out/FlyFileList.o

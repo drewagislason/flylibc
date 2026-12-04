@@ -9,6 +9,8 @@ cc test_ansi.c -c -I. -I../inc/ -Wall -Werror -o out/test_ansi.o
 cc out/test_ansi.o ../lib/flylibc.a -o test_ansi
 cc test_base64.c -c -I. -I../inc/ -Wall -Werror -o out/test_base64.o
 cc out/test_base64.o ../lib/flylibc.a -o test_base64
+cc test_cbor.c -c -I. -I../inc/ -Wall -Werror -o out/test_cbor.o
+cc out/test_cbor.o ../lib/flylibc.a -o test_cbor
 cc test_cli.c -c -I. -I../inc/ -Wall -Werror -o out/test_cli.o
 cc out/test_cli.o ../lib/flylibc.a -o test_cli
 cc test_example.c -c -I. -I../inc/ -Wall -Werror -o out/test_example.o
