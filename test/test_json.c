@@ -118,6 +118,125 @@ const char szJson2ComplexPretty[] = {
   "}"
 };
 
+// more complex: array-of-arrays (the former FlyJsonPutBegin comma bug), mixed
+// arrays/objects, empty array/object, bool, null, integers and UTF-8
+const char szJson3Complex[] = {
+  "{\"name\":\"flylibc\","
+  "\"emptyArray\":[],"
+  "\"emptyObj\":{},"
+  "\"active\":true,"
+  "\"nothing\":null,"
+  "\"count\":-7,"
+  "\"utf8\":\"\xe6\xb7\xb1\xe3\x81\x84 caf\xc3\xa9\","
+  "\"\xe6\xb7\xb1\xe3\x81\x84\":\"utf-8 key\","
+  "\"matrix\":[[1,2],[3],[],[4,5,6]],"
+  "\"nested\":{"
+  "\"inner\":{"
+  "\"grid\":[[10],[20,21]]"
+  "},"
+  "\"ok\":true"
+  "},"
+  "\"mixed\":["
+  "{\"a\":1},"
+  "[true,null,\"x\"],"
+  "{\"b\":[[2,3],{\"c\":4}]},"
+  "[]"
+  "]"
+  "}"
+};
+
+const char szJson3ComplexPretty[] = {
+  "{\n"
+  "    \"name\": \"flylibc\",\n"
+  "    \"emptyArray\": [],\n"
+  "    \"emptyObj\": {},\n"
+  "    \"active\": true,\n"
+  "    \"nothing\": null,\n"
+  "    \"count\": -7,\n"
+  "    \"utf8\": \"\xe6\xb7\xb1\xe3\x81\x84 caf\xc3\xa9\",\n"
+  "    \"\xe6\xb7\xb1\xe3\x81\x84\": \"utf-8 key\",\n"
+  "    \"matrix\": [\n"
+  "        [\n"
+  "            1,\n"
+  "            2\n"
+  "        ],\n"
+  "        [\n"
+  "            3\n"
+  "        ],\n"
+  "        [],\n"
+  "        [\n"
+  "            4,\n"
+  "            5,\n"
+  "            6\n"
+  "        ]\n"
+  "    ],\n"
+  "    \"nested\": {\n"
+  "        \"inner\": {\n"
+  "            \"grid\": [\n"
+  "                [\n"
+  "                    10\n"
+  "                ],\n"
+  "                [\n"
+  "                    20,\n"
+  "                    21\n"
+  "                ]\n"
+  "            ]\n"
+  "        },\n"
+  "        \"ok\": true\n"
+  "    },\n"
+  "    \"mixed\": [\n"
+  "        {\n"
+  "            \"a\": 1\n"
+  "        },\n"
+  "        [\n"
+  "            true,\n"
+  "            null,\n"
+  "            \"x\"\n"
+  "        ],\n"
+  "        {\n"
+  "            \"b\": [\n"
+  "                [\n"
+  "                    2,\n"
+  "                    3\n"
+  "                ],\n"
+  "                {\n"
+  "                    \"c\": 4\n"
+  "                }\n"
+  "            ]\n"
+  "        },\n"
+  "        []\n"
+  "    ]\n"
+  "}"
+};
+
+const char szJsonArrOfArr[] = "[[1,2],[3]]";
+const char szJsonArrOfArrPretty[] = {
+  "[\n"
+  "    [\n"
+  "        1,\n"
+  "        2\n"
+  "    ],\n"
+  "    [\n"
+  "        3\n"
+  "    ]\n"
+  "]"
+};
+const char szJsonObjArrOfArr[] = "{\"a\":[[1],[2]]}";
+const char szJsonObjArrOfArrPretty[] = {
+  "{\n"
+  "    \"a\": [\n"
+  "        [\n"
+  "            1\n"
+  "        ],\n"
+  "        [\n"
+  "            2\n"
+  "        ]\n"
+  "    ]\n"
+  "}"
+};
+
+
+
 /*-------------------------------------------------------------------------------------------------
   Helper to TestJsonGetComplex()
 -------------------------------------------------------------------------------------------------*/
@@ -573,6 +692,513 @@ void TcJsonGetComplex(void)
   FlyTestEnd();
 }
 
+
+/*-------------------------------------------------------------------------------------------------
+  Encode the more complex example. Includes array-of-arrays (former PutBegin bug).
+-------------------------------------------------------------------------------------------------*/
+size_t TjPutMoreComplex(char *sz, size_t maxSize, bool_t fPretty)
+{
+  hFlyJson_t  hJson     = NULL;
+  size_t      len       = 0;
+  char        szName[]  = "flylibc";
+  bool_t      fActive   = TRUE;
+  long        count     = -7;
+  char        szUtf8[]  = "\xe6\xb7\xb1\xe3\x81\x84 caf\xc3\xa9";
+  char        szKey[]   = "\xe6\xb7\xb1\xe3\x81\x84";
+  char        szKeyVal[] = "utf-8 key";
+  long        n;
+  bool_t      fTrue     = TRUE;
+  char        szX[]     = "x";
+  unsigned    i;
+  long        aFirst[]  = { 1, 2 };
+  long        aThird[]  = { 4, 5, 6 };
+  long        aGrid2[]  = { 20, 21 };
+
+  hJson = FlyJsonNew(sz, maxSize, fPretty);
+  if(FlyJsonIsHandle(hJson))
+  {
+    len += FlyJsonPutBegin(hJson, FLYJSON_OBJ);
+    len += FlyJsonPut(hJson, "name", FLYJSON_STRING, szName);
+    len += FlyJsonPut(hJson, "emptyArray", FLYJSON_ARRAY, NULL);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPut(hJson, "emptyObj", FLYJSON_OBJ, NULL);
+    len += FlyJsonPutEnd(hJson, FLYJSON_OBJ);
+    len += FlyJsonPut(hJson, "active", FLYJSON_BOOL, &fActive);
+    len += FlyJsonPut(hJson, "nothing", FLYJSON_NULL, NULL);
+    len += FlyJsonPut(hJson, "count", FLYJSON_NUMBER, &count);
+    len += FlyJsonPut(hJson, "utf8", FLYJSON_STRING, szUtf8);
+    len += FlyJsonPut(hJson, szKey, FLYJSON_STRING, szKeyVal);
+
+    len += FlyJsonPut(hJson, "matrix", FLYJSON_ARRAY, NULL);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    for(i = 0; i < NumElements(aFirst); ++i)
+      len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &aFirst[i]);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    n = 3;
+    len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &n);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    for(i = 0; i < NumElements(aThird); ++i)
+      len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &aThird[i]);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+
+    len += FlyJsonPut(hJson, "nested", FLYJSON_OBJ, NULL);
+    len += FlyJsonPut(hJson, "inner", FLYJSON_OBJ, NULL);
+    len += FlyJsonPut(hJson, "grid", FLYJSON_ARRAY, NULL);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    n = 10;
+    len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &n);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    for(i = 0; i < NumElements(aGrid2); ++i)
+      len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &aGrid2[i]);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_OBJ);
+    len += FlyJsonPut(hJson, "ok", FLYJSON_BOOL, &fTrue);
+    len += FlyJsonPutEnd(hJson, FLYJSON_OBJ);
+
+    len += FlyJsonPut(hJson, "mixed", FLYJSON_ARRAY, NULL);
+    len += FlyJsonPutBegin(hJson, FLYJSON_OBJ);
+    n = 1;
+    len += FlyJsonPut(hJson, "a", FLYJSON_NUMBER, &n);
+    len += FlyJsonPutEnd(hJson, FLYJSON_OBJ);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutScalar(hJson, FLYJSON_BOOL, &fTrue);
+    len += FlyJsonPutScalar(hJson, FLYJSON_NULL, NULL);
+    len += FlyJsonPutScalar(hJson, FLYJSON_STRING, szX);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutBegin(hJson, FLYJSON_OBJ);
+    len += FlyJsonPut(hJson, "b", FLYJSON_ARRAY, NULL);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    n = 2;
+    len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &n);
+    n = 3;
+    len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &n);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutBegin(hJson, FLYJSON_OBJ);
+    n = 4;
+    len += FlyJsonPut(hJson, "c", FLYJSON_NUMBER, &n);
+    len += FlyJsonPutEnd(hJson, FLYJSON_OBJ);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_OBJ);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+
+    len += FlyJsonPutEnd(hJson, FLYJSON_OBJ);
+    FlyJsonFree(hJson);
+  }
+
+  return len;
+}
+
+/*-------------------------------------------------------------------------------------------------
+  [[1,2],[3]]  -- the minimal form of the former PutBegin array-in-array bug
+-------------------------------------------------------------------------------------------------*/
+size_t TjPutArrOfArr(char *sz, size_t maxSize, bool_t fPretty)
+{
+  hFlyJson_t  hJson = NULL;
+  size_t      len   = 0;
+  long        n;
+
+  hJson = FlyJsonNew(sz, maxSize, fPretty);
+  if(FlyJsonIsHandle(hJson))
+  {
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    n = 1;
+    len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &n);
+    n = 2;
+    len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &n);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    n = 3;
+    len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &n);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    FlyJsonFree(hJson);
+  }
+  return len;
+}
+
+/*-------------------------------------------------------------------------------------------------
+  {"a":[[1],[2]]}
+-------------------------------------------------------------------------------------------------*/
+size_t TjPutObjArrOfArr(char *sz, size_t maxSize, bool_t fPretty)
+{
+  hFlyJson_t  hJson = NULL;
+  size_t      len   = 0;
+  long        n;
+
+  hJson = FlyJsonNew(sz, maxSize, fPretty);
+  if(FlyJsonIsHandle(hJson))
+  {
+    len += FlyJsonPutBegin(hJson, FLYJSON_OBJ);
+    len += FlyJsonPut(hJson, "a", FLYJSON_ARRAY, NULL);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    n = 1;
+    len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &n);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutBegin(hJson, FLYJSON_ARRAY);
+    n = 2;
+    len += FlyJsonPutScalar(hJson, FLYJSON_NUMBER, &n);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_ARRAY);
+    len += FlyJsonPutEnd(hJson, FLYJSON_OBJ);
+    FlyJsonFree(hJson);
+  }
+  return len;
+}
+
+/*-------------------------------------------------------------------------------------------------
+  Walk the more complex example with FlyJson getters. Returns TRUE if it matches.
+-------------------------------------------------------------------------------------------------*/
+bool_t TjGetMoreComplex(const char *szJson)
+{
+  const char     *szObj;
+  const char     *szKey;
+  const char     *szValue;
+  const char     *szArray;
+  const char     *szInner;
+  const char     *szRow;
+  const char     *szMixed;
+  flyJsonType_t   type;
+  size_t          i;
+  const char     *aszKeys[] = { "name", "emptyArray", "emptyObj", "active", "nothing",
+                                "count", "utf8", "\xe6\xb7\xb1\xe3\x81\x84", "matrix",
+                                "nested", "mixed" };
+
+  szObj = FlyJsonGetObj(szJson);
+  if(!szObj || FlyJsonGetCount(szObj) != NumElements(aszKeys))
+    return FALSE;
+
+  for(i = 0; i < NumElements(aszKeys); ++i)
+  {
+    szKey = FlyJsonGetKey(szObj, i);
+    if(!szKey || FlyJsonStrCmp(aszKeys[i], szKey) != 0)
+      return FALSE;
+    szValue = FlyJsonGetValuePtr(szKey, &type);
+    if(!szValue)
+      return FALSE;
+
+    if(i == 0)
+    {
+      if(type != FLYJSON_STRING || FlyJsonStrCmp("flylibc", szValue) != 0)
+        return FALSE;
+    }
+    else if(i == 1)
+    {
+      if(type != FLYJSON_ARRAY || FlyJsonGetCount(szValue) != 0)
+        return FALSE;
+    }
+    else if(i == 2)
+    {
+      if(type != FLYJSON_OBJ || FlyJsonGetCount(szValue) != 0)
+        return FALSE;
+    }
+    else if(i == 3)
+    {
+      if(type != FLYJSON_BOOL || FlyJsonGetBool(szValue) != TRUE)
+        return FALSE;
+    }
+    else if(i == 4)
+    {
+      if(type != FLYJSON_NULL)
+        return FALSE;
+    }
+    else if(i == 5)
+    {
+      if(type != FLYJSON_NUMBER || FlyJsonGetNumber(szValue) != -7)
+        return FALSE;
+    }
+    else if(i == 6)
+    {
+      if(type != FLYJSON_STRING || FlyJsonStrCmp("\xe6\xb7\xb1\xe3\x81\x84 caf\xc3\xa9", szValue) != 0)
+        return FALSE;
+    }
+    else if(i == 7)
+    {
+      if(type != FLYJSON_STRING || FlyJsonStrCmp("utf-8 key", szValue) != 0)
+        return FALSE;
+    }
+    else if(i == 8)
+    {
+      if(type != FLYJSON_ARRAY || FlyJsonGetCount(szValue) != 4)
+        return FALSE;
+      szArray = szValue;
+      szRow = FlyJsonGetScalar(szArray, 0, &type);
+      if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 2)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 0, &type)) != 1 || type != FLYJSON_NUMBER)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 1, &type)) != 2)
+        return FALSE;
+      szRow = FlyJsonGetScalar(szArray, 1, &type);
+      if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 1)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 0, &type)) != 3)
+        return FALSE;
+      szRow = FlyJsonGetScalar(szArray, 2, &type);
+      if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 0)
+        return FALSE;
+      szRow = FlyJsonGetScalar(szArray, 3, &type);
+      if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 3)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 0, &type)) != 4)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 1, &type)) != 5)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 2, &type)) != 6)
+        return FALSE;
+    }
+    else if(i == 9)
+    {
+      if(type != FLYJSON_OBJ || FlyJsonGetCount(szValue) != 2)
+        return FALSE;
+      szKey = FlyJsonGetKey(szValue, 0);
+      szInner = FlyJsonGetValuePtr(szKey, &type);
+      if(!szInner || FlyJsonStrCmp("inner", szKey) != 0 || type != FLYJSON_OBJ)
+        return FALSE;
+      szKey = FlyJsonGetKey(szInner, 0);
+      szArray = FlyJsonGetValuePtr(szKey, &type);
+      if(!szArray || FlyJsonStrCmp("grid", szKey) != 0 || type != FLYJSON_ARRAY)
+        return FALSE;
+      if(FlyJsonGetCount(szArray) != 2)
+        return FALSE;
+      szRow = FlyJsonGetScalar(szArray, 0, &type);
+      if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 1)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 0, &type)) != 10)
+        return FALSE;
+      szRow = FlyJsonGetScalar(szArray, 1, &type);
+      if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 2)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 0, &type)) != 20)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 1, &type)) != 21)
+        return FALSE;
+      szKey = FlyJsonGetKey(szValue, 1);
+      szInner = FlyJsonGetValuePtr(szKey, &type);
+      if(!szInner || FlyJsonStrCmp("ok", szKey) != 0 || type != FLYJSON_BOOL)
+        return FALSE;
+      if(FlyJsonGetBool(szInner) != TRUE)
+        return FALSE;
+    }
+    else if(i == 10)
+    {
+      if(type != FLYJSON_ARRAY || FlyJsonGetCount(szValue) != 4)
+        return FALSE;
+      szMixed = szValue;
+      szInner = FlyJsonGetScalar(szMixed, 0, &type);
+      if(!szInner || type != FLYJSON_OBJ || FlyJsonGetCount(szInner) != 1)
+        return FALSE;
+      szKey = FlyJsonGetKey(szInner, 0);
+      szInner = FlyJsonGetValuePtr(szKey, &type);
+      if(!szInner || FlyJsonStrCmp("a", szKey) != 0 || FlyJsonGetNumber(szInner) != 1)
+        return FALSE;
+
+      szRow = FlyJsonGetScalar(szMixed, 1, &type);
+      if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 3)
+        return FALSE;
+      if(!FlyJsonGetBool(FlyJsonGetScalar(szRow, 0, &type)) || type != FLYJSON_BOOL)
+        return FALSE;
+      FlyJsonGetScalar(szRow, 1, &type);
+      if(type != FLYJSON_NULL)
+        return FALSE;
+      if(FlyJsonStrCmp("x", FlyJsonGetScalar(szRow, 2, &type)) != 0 || type != FLYJSON_STRING)
+        return FALSE;
+
+      szInner = FlyJsonGetScalar(szMixed, 2, &type);
+      if(!szInner || type != FLYJSON_OBJ)
+        return FALSE;
+      szKey = FlyJsonGetKey(szInner, 0);
+      szArray = FlyJsonGetValuePtr(szKey, &type);
+      if(!szArray || FlyJsonStrCmp("b", szKey) != 0 || type != FLYJSON_ARRAY)
+        return FALSE;
+      if(FlyJsonGetCount(szArray) != 2)
+        return FALSE;
+      szRow = FlyJsonGetScalar(szArray, 0, &type);
+      if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 2)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 0, &type)) != 2)
+        return FALSE;
+      if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 1, &type)) != 3)
+        return FALSE;
+      szRow = FlyJsonGetScalar(szArray, 1, &type);
+      if(!szRow || type != FLYJSON_OBJ)
+        return FALSE;
+      szKey = FlyJsonGetKey(szRow, 0);
+      szValue = FlyJsonGetValuePtr(szKey, &type);
+      if(!szValue || FlyJsonStrCmp("c", szKey) != 0 || FlyJsonGetNumber(szValue) != 4)
+        return FALSE;
+
+      szRow = FlyJsonGetScalar(szMixed, 3, &type);
+      if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 0)
+        return FALSE;
+    }
+  }
+
+  return TRUE;
+}
+
+/*!------------------------------------------------------------------------------------------------
+  Encode a more complex document, including array-of-arrays (the former PutBegin bug).
+
+  @ingroup    ned_test
+  @returns    none
+*///-----------------------------------------------------------------------------------------------
+void TcJsonPutMoreComplex(void)
+{
+  size_t      len     = 0;
+  size_t      len2    = 0;
+  char       *szJson  = NULL;
+  char        szSmall[256];
+
+  FlyTestBegin();
+
+  // the minimal cases that failed before the FlyJsonPutBegin array-in-array fix
+  len = TjPutArrOfArr(szSmall, sizeof(szSmall), FALSE);
+  if(len != strlen(szJsonArrOfArr) || strcmp(szSmall, szJsonArrOfArr) != 0)
+  {
+    TjLogFailed(len, szSmall, strlen(szJsonArrOfArr), szJsonArrOfArr);
+    FlyTestFailed();
+  }
+  len = TjPutArrOfArr(szSmall, sizeof(szSmall), TRUE);
+  if(len != strlen(szJsonArrOfArrPretty) || strcmp(szSmall, szJsonArrOfArrPretty) != 0)
+  {
+    TjLogFailed(len, szSmall, strlen(szJsonArrOfArrPretty), szJsonArrOfArrPretty);
+    FlyTestFailed();
+  }
+  len = TjPutObjArrOfArr(szSmall, sizeof(szSmall), FALSE);
+  if(len != strlen(szJsonObjArrOfArr) || strcmp(szSmall, szJsonObjArrOfArr) != 0)
+  {
+    TjLogFailed(len, szSmall, strlen(szJsonObjArrOfArr), szJsonObjArrOfArr);
+    FlyTestFailed();
+  }
+  len = TjPutObjArrOfArr(szSmall, sizeof(szSmall), TRUE);
+  if(len != strlen(szJsonObjArrOfArrPretty) || strcmp(szSmall, szJsonObjArrOfArrPretty) != 0)
+  {
+    TjLogFailed(len, szSmall, strlen(szJsonObjArrOfArrPretty), szJsonObjArrOfArrPretty);
+    FlyTestFailed();
+  }
+
+  // compact
+  len = TjPutMoreComplex(NULL, 0, FALSE);
+  if(len != strlen(szJson3Complex))
+  {
+    TjLogFailed(len, "", strlen(szJson3Complex), szJson3Complex);
+    FlyTestFailed();
+  }
+  szJson = FlyAlloc(len + 1);
+  if(!szJson)
+    FlyTestFailed();
+  len2 = TjPutMoreComplex(szJson, len + 1, FALSE);
+  if(len2 != len || strcmp(szJson, szJson3Complex) != 0)
+  {
+    TjLogFailed(len2, szJson, strlen(szJson3Complex), szJson3Complex);
+    FlyTestFailed();
+  }
+  FlyFree(szJson);
+  szJson = NULL;
+
+  // pretty
+  len = TjPutMoreComplex(NULL, 0, TRUE);
+  if(len != strlen(szJson3ComplexPretty))
+  {
+    TjLogFailed(len, "", strlen(szJson3ComplexPretty), szJson3ComplexPretty);
+    FlyTestFailed();
+  }
+  szJson = FlyAlloc(len + 1);
+  if(!szJson)
+    FlyTestFailed();
+  len2 = TjPutMoreComplex(szJson, len + 1, TRUE);
+  if(len2 != len || strcmp(szJson, szJson3ComplexPretty) != 0)
+  {
+    TjLogFailed(len2, szJson, strlen(szJson3ComplexPretty), szJson3ComplexPretty);
+    FlyTestFailed();
+  }
+  FlyFree(szJson);
+
+  FlyTestEnd();
+}
+
+/*!------------------------------------------------------------------------------------------------
+  Walk the more complex example, including array-of-arrays, with FlyJson getters.
+
+  Walks the expected literal and also a freshly encoded buffer, so encode/decode stay in sync.
+
+  @ingroup    ned_test
+  @returns    none
+*///-----------------------------------------------------------------------------------------------
+void TcJsonGetMoreComplex(void)
+{
+  size_t      len;
+  char       *szJson  = NULL;
+
+  FlyTestBegin();
+
+  if(!TjGetMoreComplex(szJson3Complex))
+    FlyTestFailed();
+  if(!TjGetMoreComplex(szJson3ComplexPretty))
+    FlyTestFailed();
+
+  // walk what we just encoded (fails on unpatched FlyJson, which omits commas)
+  len = TjPutMoreComplex(NULL, 0, FALSE);
+  szJson = FlyAlloc(len + 1);
+  if(!szJson)
+    FlyTestFailed();
+  if(TjPutMoreComplex(szJson, len + 1, FALSE) != len)
+    FlyTestFailed();
+  if(!TjGetMoreComplex(szJson))
+  {
+    FlyTestPrintf("walk of encoded JSON failed:\n%s\n", szJson);
+    FlyTestFailed();
+  }
+  FlyFree(szJson);
+  szJson = NULL;
+
+  len = TjPutMoreComplex(NULL, 0, TRUE);
+  szJson = FlyAlloc(len + 1);
+  if(!szJson)
+    FlyTestFailed();
+  if(TjPutMoreComplex(szJson, len + 1, TRUE) != len || !TjGetMoreComplex(szJson))
+    FlyTestFailed();
+  FlyFree(szJson);
+
+  // top-level array of arrays
+  {
+    const char   *szArr;
+    const char   *szRow;
+    flyJsonType_t type;
+    char          szSmall[256];
+
+    if(TjPutArrOfArr(szSmall, sizeof(szSmall), FALSE) != strlen(szJsonArrOfArr))
+      FlyTestFailed();
+    szArr = FlyJsonGetObj(szSmall);
+    if(!szArr || FlyJsonGetCount(szArr) != 2)
+      FlyTestFailed();
+    szRow = FlyJsonGetScalar(szArr, 0, &type);
+    if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 2)
+      FlyTestFailed();
+    if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 0, &type)) != 1)
+      FlyTestFailed();
+    if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 1, &type)) != 2)
+      FlyTestFailed();
+    szRow = FlyJsonGetScalar(szArr, 1, &type);
+    if(!szRow || type != FLYJSON_ARRAY || FlyJsonGetCount(szRow) != 1)
+      FlyTestFailed();
+    if(FlyJsonGetNumber(FlyJsonGetScalar(szRow, 0, &type)) != 3)
+      FlyTestFailed();
+  }
+
+  FlyTestEnd();
+}
+
 /*!------------------------------------------------------------------------------------------------
   Test function TcJsonIsJson()
 
@@ -616,8 +1242,10 @@ int main(int argc, const char *argv[])
     { "TcJsonPutSimple",  TcJsonPutSimple },
     { "TcJsonPutComplex", TcJsonPutComplex },
     { "TcJsonGetSimple",  TcJsonGetSimple },
-    { "TcJsonGetComplex", TcJsonGetComplex },
-    { "TcJsonIsJson",     TcJsonIsJson },
+    { "TcJsonGetComplex",     TcJsonGetComplex },
+    { "TcJsonPutMoreComplex", TcJsonPutMoreComplex },
+    { "TcJsonGetMoreComplex", TcJsonGetMoreComplex },
+    { "TcJsonIsJson",         TcJsonIsJson },
   };
   hTestSuite_t        hSuite;
   int                 ret;

@@ -96,6 +96,7 @@ size_t          FlyCborPutBytes     (hFlyCbor_t hCbor, const uint8_t *pData, siz
 size_t          FlyCborPutText      (hFlyCbor_t hCbor, const uint8_t *pData, size_t len);
 size_t          FlyCborPutBool      (hFlyCbor_t hCbor, bool_t value);
 size_t          FlyCborPutNull      (hFlyCbor_t hCbor);
+size_t          FlyCborPutSimple    (hFlyCbor_t hCbor, uint8_t simple);
 size_t          FlyCborPutTag       (hFlyCbor_t hCbor, uint64_t tag);
 #if FLYCBOR_CFG_FLOAT
 size_t          FlyCborPutFloat     (hFlyCbor_t hCbor, double value);

@@ -20,7 +20,7 @@
 static const char  *m_aszJsonFiles[TC_MAX_JSON_FILES];
 static unsigned     m_numJsonFiles;
 
-// a JSON file that covers the FlyJson data model. No floats, no escapes, no arrays in arrays.
+// a JSON file that covers the FlyJson data model. No floats, no escapes. Includes array-in-array.
 static const char m_szJsonFixture[] = {
   "{\"bool\":true,"
   "\"number\":5,"
@@ -32,7 +32,8 @@ static const char m_szJsonFixture[] = {
   "\"emptyArray\":[],"
   "\"emptyObj\":{},"
   "\"null\":null,"
-  "\"mixedArray\":[null,1,\"two\",false,{},{\"x\":-1}],"
+  "\"mixedArray\":[null,1,\"two\",false,{},{\"x\":-1},[]],"
+  "\"matrix\":[[1,2],[3],[],[true,{\"y\":[null]}]],"
   "\"utf8\":\"\xe6\xb7\xb1\xe3\x81\x84 caf\xc3\xa9 \xf0\x9f\x98\x80\","
   "\"\xe6\xb7\xb1\xe3\x81\x84\":\"utf-8 key\","
   "\"obj\":{\"one\":1,\"two\":true,\"three\":\"three\",\"nested\":{\"deep\":[{\"deeper\":{\"deepest\":-42}}]}},"
@@ -1383,6 +1384,681 @@ Done:
   return fOk;
 }
 
+
+/* Integers in the rich document, covering 1/2/3/5/9-byte headers */
+static const uint64_t m_aRichUint[] = {
+  0ULL, 23ULL, 24ULL, 255ULL, 256ULL, 65535ULL, 65536ULL,
+  0xffffffffULL, 0x100000000ULL, 18446744073709551615ULL
+};
+static const size_t m_aRichUintHdr[] = { 1, 1, 2, 2, 3, 3, 5, 5, 9, 9 };
+static const int64_t m_aRichNint[] = {
+  -1, -24, -25, -256, -257, -65536, -65537, INT64_MIN
+};
+static const size_t m_aRichNintHdr[] = { 1, 1, 2, 2, 3, 3, 5, 9 };
+static const uint8_t m_aRichBin[] = { 0x00, 0xff, 0x7f, 0x80 };
+static const char    m_szRichUtf8Key[] = "\xe6\xb7\xb1\xe3\x81\x84";
+static const char    m_szRichUtf8Val[] = "caf\xc3\xa9 \xf0\x9f\x98\x80";
+
+/*-------------------------------------------------------------------------------------------------
+  Copy one CBOR item to an encoder using only the public FlyCbor API
+-------------------------------------------------------------------------------------------------*/
+static bool_t TcCborCopy(hFlyCbor_t hDst, const uint8_t *p, size_t len, size_t *pConsumed)
+{
+  flyCborType_t   type;
+  size_t          consumed = 0;
+  size_t          used;
+  size_t          count;
+  size_t          i;
+  uint64_t        u;
+  int64_t         n;
+  uint8_t         simple;
+  const uint8_t  *pData;
+  size_t          dataLen;
+#if FLYCBOR_CFG_FLOAT
+  double          d;
+#endif
+
+  type = FlyCborGetType(p, len);
+  switch(type)
+  {
+    case FLYCBOR_UINT:
+      if(!FlyCborGetUint(p, len, &u, &consumed) || !FlyCborPutUint(hDst, u))
+        return FALSE;
+    break;
+    case FLYCBOR_NINT:
+      if(!FlyCborGetNint(p, len, &n, &consumed) || !FlyCborPutNint(hDst, n))
+        return FALSE;
+    break;
+    case FLYCBOR_BYTES:
+      if(!FlyCborGetBytes(p, len, &pData, &dataLen, &consumed) || !FlyCborPutBytes(hDst, pData, dataLen))
+        return FALSE;
+    break;
+    case FLYCBOR_TEXT:
+      if(!FlyCborGetText(p, len, &pData, &dataLen, &consumed) || !FlyCborPutText(hDst, pData, dataLen))
+        return FALSE;
+    break;
+    case FLYCBOR_ARRAY:
+    case FLYCBOR_MAP:
+      if(!FlyCborGetCount(p, len, &count, &consumed))
+        return FALSE;
+      if(!FlyCborPutBegin(hDst, type))
+        return FALSE;
+      for(i = 0; i < (type == FLYCBOR_MAP ? count * 2 : count); ++i)
+      {
+        if(!TcCborCopy(hDst, p + consumed, len - consumed, &used))
+          return FALSE;
+        consumed += used;
+      }
+      FlyCborPutEnd(hDst, type);
+      if(FlyCborLen(hDst) == 0)
+        return FALSE;
+    break;
+    case FLYCBOR_TAG:
+      if(!FlyCborGetTag(p, len, &u, &consumed) || !FlyCborPutTag(hDst, u))
+        return FALSE;
+      if(!TcCborCopy(hDst, p + consumed, len - consumed, &used))
+        return FALSE;
+      consumed += used;
+    break;
+    case FLYCBOR_SIMPLE:
+#if FLYCBOR_CFG_FLOAT
+      if(FlyCborGetFloat(p, len, &d, &consumed))
+      {
+        if(!FlyCborPutFloat(hDst, d))
+          return FALSE;
+        break;
+      }
+#endif
+      if(!FlyCborGetSimple(p, len, &simple, &consumed) || !FlyCborPutSimple(hDst, simple))
+        return FALSE;
+    break;
+    default:
+      return FALSE;
+  }
+
+  if(pConsumed)
+    *pConsumed = consumed;
+  return TRUE;
+}
+
+/*-------------------------------------------------------------------------------------------------
+  Encode a rich document: mixed nesting, all integer header sizes, UTF-8, bytes, simples, tags,
+  and containers large enough that PutEnd grows the header at two nesting levels.
+-------------------------------------------------------------------------------------------------*/
+static size_t TcCborPutRich(hFlyCbor_t h)
+{
+  unsigned  i;
+
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+
+  FlyCborPutBegin(h, FLYCBOR_MAP);
+  FlyCborPutEnd(h, FLYCBOR_MAP);
+
+  FlyCborPutBegin(h, FLYCBOR_MAP);
+  FlyCborPutKey(h, "uints");
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  for(i = 0; i < NumElements(m_aRichUint); ++i)
+    FlyCborPutUint(h, m_aRichUint[i]);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+
+  FlyCborPutKey(h, "nints");
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  for(i = 0; i < NumElements(m_aRichNint); ++i)
+    FlyCborPutNint(h, m_aRichNint[i]);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+
+  FlyCborPutKey(h, m_szRichUtf8Key);
+  FlyCborPutText(h, (const uint8_t *)m_szRichUtf8Val, strlen(m_szRichUtf8Val));
+  FlyCborPutKey(h, "");
+  FlyCborPutText(h, (const uint8_t *)"", 0);
+
+  FlyCborPutKey(h, "bin");
+  FlyCborPutBytes(h, m_aRichBin, sizeof(m_aRichBin));
+  FlyCborPutKey(h, "emptyBin");
+  FlyCborPutBytes(h, NULL, 0);
+
+  FlyCborPutKey(h, "flags");
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutBool(h, TRUE);
+  FlyCborPutBool(h, FALSE);
+  FlyCborPutNull(h);
+  FlyCborPutSimple(h, FLYCBOR_SIMPLE_UNDEFINED);
+  FlyCborPutSimple(h, 0);
+  FlyCborPutSimple(h, 32);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+
+  FlyCborPutKey(h, "tagged");
+  FlyCborPutTag(h, 1);
+  FlyCborPutUint(h, 1363896240ULL);
+
+  FlyCborPutKey(h, "tagArr");
+  FlyCborPutTag(h, 32);
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutUint(h, 1);
+  FlyCborPutUint(h, 2);
+  FlyCborPutUint(h, 3);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+
+  FlyCborPutKey(h, "tagMap");
+  FlyCborPutTag(h, 55799);
+  FlyCborPutBegin(h, FLYCBOR_MAP);
+  FlyCborPutKey(h, "k");
+  FlyCborPutBool(h, TRUE);
+  FlyCborPutEnd(h, FLYCBOR_MAP);
+
+  FlyCborPutKey(h, "inner");
+  FlyCborPutBegin(h, FLYCBOR_MAP);
+  FlyCborPutKey(h, "arr");
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutBegin(h, FLYCBOR_MAP);
+  FlyCborPutKey(h, "x");
+  FlyCborPutUint(h, 1);
+  FlyCborPutEnd(h, FLYCBOR_MAP);
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutUint(h, 2);
+  FlyCborPutUint(h, 3);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+  FlyCborPutBegin(h, FLYCBOR_MAP);
+  FlyCborPutEnd(h, FLYCBOR_MAP);
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+  FlyCborPutEnd(h, FLYCBOR_MAP);
+
+  // 25 items: PutEnd grows the header (2 bytes)
+  FlyCborPutKey(h, "big");
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  for(i = 0; i < 25; ++i)
+    FlyCborPutUint(h, i);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+
+#if FLYCBOR_CFG_FLOAT
+  FlyCborPutKey(h, "floats");
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutFloat(h, 0.0);
+  FlyCborPutFloat(h, -0.0);
+  FlyCborPutFloat(h, 1.1);
+  FlyCborPutFloat(h, 1.0e300);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+#endif
+  FlyCborPutEnd(h, FLYCBOR_MAP);
+
+  // arrays-in-arrays, maps-in-arrays: [[{"a":1}], [[{}]], []]
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutBegin(h, FLYCBOR_MAP);
+  FlyCborPutKey(h, "a");
+  FlyCborPutUint(h, 1);
+  FlyCborPutEnd(h, FLYCBOR_MAP);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutBegin(h, FLYCBOR_MAP);
+  FlyCborPutEnd(h, FLYCBOR_MAP);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+
+  // 30 maps: PutEnd grows the header at this nesting level too
+  FlyCborPutBegin(h, FLYCBOR_ARRAY);
+  for(i = 0; i < 30; ++i)
+  {
+    FlyCborPutBegin(h, FLYCBOR_MAP);
+    FlyCborPutKey(h, "i");
+    FlyCborPutUint(h, i);
+    FlyCborPutEnd(h, FLYCBOR_MAP);
+  }
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+
+  FlyCborPutEnd(h, FLYCBOR_ARRAY);
+  return FlyCborLen(h);
+}
+
+/*-------------------------------------------------------------------------------------------------
+  Consume a text key, advance *pOff to the value. Returns FALSE if the key doesn't match.
+-------------------------------------------------------------------------------------------------*/
+static bool_t TcCborExpectKey(const uint8_t *p, size_t len, const char *szKey, size_t *pOff)
+{
+  const uint8_t  *pText;
+  size_t          textLen;
+  size_t          consumed;
+
+  if(!FlyCborGetText(p + *pOff, len - *pOff, &pText, &textLen, &consumed))
+    return FALSE;
+  if(textLen != strlen(szKey) || memcmp(pText, szKey, textLen) != 0)
+    return FALSE;
+  *pOff += consumed;
+  return TRUE;
+}
+
+/*-------------------------------------------------------------------------------------------------
+  Structural walk of the rich document. Returns TRUE if everything matches.
+-------------------------------------------------------------------------------------------------*/
+static bool_t TcCborCheckRich(const uint8_t *p, size_t len)
+{
+  size_t          off = 0;
+  size_t          consumed;
+  size_t          used;
+  size_t          count;
+  size_t          count2;
+  size_t          i;
+  size_t          mapOff;
+  size_t          mapLen;
+  size_t          skipSum;
+  uint64_t        u;
+  uint64_t        tag;
+  int64_t         n;
+  bool_t          f;
+  uint8_t         simple;
+  const uint8_t  *pData;
+  size_t          dataLen;
+  flyCborType_t   type;
+#if FLYCBOR_CFG_FLOAT
+  double          d;
+  static const double aExp[] = { 0.0, -0.0, 1.1, 1.0e300 };
+#endif
+
+  if(!FlyCborIsCbor(p, len) || !FlyCborSkip(p, len, &consumed) || consumed != len)
+    return FALSE;
+  if(FlyCborGetType(p, len) != FLYCBOR_ARRAY)
+    return FALSE;
+  if(!FlyCborGetCount(p, len, &count, &consumed) || count != 5 || consumed != 1)
+    return FALSE;
+  off = consumed;
+
+  // Skip each top-level item; the sum must be the whole document
+  skipSum = 1;
+  used = off;
+  for(i = 0; i < 5; ++i)
+  {
+    if(!FlyCborSkip(p + used, len - used, &consumed))
+      return FALSE;
+    skipSum += consumed;
+    used += consumed;
+  }
+  if(skipSum != len)
+    return FALSE;
+
+  // [0] empty array
+  if(FlyCborGetType(p + off, len - off) != FLYCBOR_ARRAY)
+    return FALSE;
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 0 || consumed != 1)
+    return FALSE;
+  if(!FlyCborSkip(p + off, len - off, &used) || used != 1)
+    return FALSE;
+  off += used;
+
+  // [1] empty map
+  if(FlyCborGetType(p + off, len - off) != FLYCBOR_MAP)
+    return FALSE;
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 0)
+    return FALSE;
+  if(!FlyCborSkip(p + off, len - off, &used) || used != 1)
+    return FALSE;
+  off += used;
+
+  // [2] rich map — Skip the whole map, then walk it
+  mapOff = off;
+  if(FlyCborGetType(p + off, len - off) != FLYCBOR_MAP)
+    return FALSE;
+#if FLYCBOR_CFG_FLOAT
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 13)
+#else
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 12)
+#endif
+    return FALSE;
+  if(!FlyCborSkip(p + off, len - off, &mapLen))
+    return FALSE;
+
+  // Skip over every key/value pair (mixed items) and land on the next top-level item
+  used = consumed;
+  for(i = 0; i < count * 2; ++i)
+  {
+    if(!FlyCborSkip(p + mapOff + used, mapLen - used, &consumed))
+      return FALSE;
+    used += consumed;
+  }
+  if(used != mapLen)
+    return FALSE;
+
+  off = mapOff;
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed))
+    return FALSE;
+  off += consumed;
+
+  if(!TcCborExpectKey(p, len, "uints", &off))
+    return FALSE;
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != NumElements(m_aRichUint))
+    return FALSE;
+  off += consumed;
+  for(i = 0; i < count2; ++i)
+  {
+    if(!FlyCborGetUint(p + off, len - off, &u, &consumed) || u != m_aRichUint[i])
+      return FALSE;
+    if(consumed != m_aRichUintHdr[i])
+      return FALSE;
+    off += consumed;
+  }
+
+  if(!TcCborExpectKey(p, len, "nints", &off))
+    return FALSE;
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != NumElements(m_aRichNint))
+    return FALSE;
+  off += consumed;
+  for(i = 0; i < count2; ++i)
+  {
+    if(!FlyCborGetNint(p + off, len - off, &n, &consumed) || n != m_aRichNint[i])
+      return FALSE;
+    if(consumed != m_aRichNintHdr[i])
+      return FALSE;
+    off += consumed;
+  }
+
+  if(!TcCborExpectKey(p, len, m_szRichUtf8Key, &off))
+    return FALSE;
+  if(!FlyCborGetText(p + off, len - off, &pData, &dataLen, &consumed))
+    return FALSE;
+  if(dataLen != strlen(m_szRichUtf8Val) || memcmp(pData, m_szRichUtf8Val, dataLen) != 0)
+    return FALSE;
+  off += consumed;
+
+  if(!TcCborExpectKey(p, len, "", &off))
+    return FALSE;
+  if(!FlyCborGetText(p + off, len - off, &pData, &dataLen, &consumed) || dataLen != 0)
+    return FALSE;
+  off += consumed;
+
+  if(!TcCborExpectKey(p, len, "bin", &off))
+    return FALSE;
+  if(!FlyCborGetBytes(p + off, len - off, &pData, &dataLen, &consumed))
+    return FALSE;
+  if(dataLen != sizeof(m_aRichBin) || memcmp(pData, m_aRichBin, dataLen) != 0)
+    return FALSE;
+  off += consumed;
+
+  if(!TcCborExpectKey(p, len, "emptyBin", &off))
+    return FALSE;
+  if(!FlyCborGetBytes(p + off, len - off, &pData, &dataLen, &consumed) || dataLen != 0)
+    return FALSE;
+  off += consumed;
+
+  if(!TcCborExpectKey(p, len, "flags", &off))
+    return FALSE;
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 6)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetBool(p + off, len - off, &f, &consumed) || f != TRUE)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetBool(p + off, len - off, &f, &consumed) || f != FALSE)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborIsNull(p + off, len - off))
+    return FALSE;
+  off += 1;
+  if(!FlyCborGetSimple(p + off, len - off, &simple, &consumed) || simple != FLYCBOR_SIMPLE_UNDEFINED)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetSimple(p + off, len - off, &simple, &consumed) || simple != 0)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetSimple(p + off, len - off, &simple, &consumed) || simple != 32 || consumed != 2)
+    return FALSE;
+  off += consumed;
+
+  if(!TcCborExpectKey(p, len, "tagged", &off))
+    return FALSE;
+  if(FlyCborGetType(p + off, len - off) != FLYCBOR_TAG)
+    return FALSE;
+  if(!FlyCborGetTag(p + off, len - off, &tag, &consumed) || tag != 1 || consumed != 1)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetUint(p + off, len - off, &u, &consumed) || u != 1363896240ULL)
+    return FALSE;
+  off += consumed;
+
+  if(!TcCborExpectKey(p, len, "tagArr", &off))
+    return FALSE;
+  if(!FlyCborGetTag(p + off, len - off, &tag, &consumed) || tag != 32)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 3)
+    return FALSE;
+  if(!FlyCborSkip(p + off, len - off, &used))
+    return FALSE;
+  off += used;
+
+  if(!TcCborExpectKey(p, len, "tagMap", &off))
+    return FALSE;
+  if(!FlyCborGetTag(p + off, len - off, &tag, &consumed) || tag != 55799)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 1)
+    return FALSE;
+  if(!FlyCborSkip(p + off, len - off, &used))
+    return FALSE;
+  off += used;
+
+  if(!TcCborExpectKey(p, len, "inner", &off))
+    return FALSE;
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 1)
+    return FALSE;
+  off += consumed;
+  if(!TcCborExpectKey(p, len, "arr", &off))
+    return FALSE;
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 4)
+    return FALSE;
+  off += consumed;
+  // {"x":1}
+  if(FlyCborGetType(p + off, len - off) != FLYCBOR_MAP)
+    return FALSE;
+  if(!FlyCborSkip(p + off, len - off, &used))
+    return FALSE;
+  {
+    size_t tmp = off + 1;
+    if(!TcCborExpectKey(p, len, "x", &tmp))
+      return FALSE;
+    if(!FlyCborGetUint(p + tmp, len - tmp, &u, &consumed) || u != 1)
+      return FALSE;
+  }
+  off += used;
+  // [2,3]
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 2)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetUint(p + off, len - off, &u, &consumed) || u != 2)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetUint(p + off, len - off, &u, &consumed) || u != 3)
+    return FALSE;
+  off += consumed;
+  // {} and []
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 0 ||
+     FlyCborGetType(p + off, len - off) != FLYCBOR_MAP)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 0 ||
+     FlyCborGetType(p + off, len - off) != FLYCBOR_ARRAY)
+    return FALSE;
+  off += consumed;
+
+  if(!TcCborExpectKey(p, len, "big", &off))
+    return FALSE;
+  // 25 items, 2-byte header 0x98 0x19
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 25 || consumed != 2)
+    return FALSE;
+  if(p[off] != 0x98 || p[off + 1] != 25)
+    return FALSE;
+  off += consumed;
+  for(i = 0; i < 25; ++i)
+  {
+    if(!FlyCborGetUint(p + off, len - off, &u, &consumed) || u != i)
+      return FALSE;
+    off += consumed;
+  }
+
+#if FLYCBOR_CFG_FLOAT
+  if(!TcCborExpectKey(p, len, "floats", &off))
+    return FALSE;
+  if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 4)
+    return FALSE;
+  off += consumed;
+  for(i = 0; i < 4; ++i)
+  {
+    if(!FlyCborGetFloat(p + off, len - off, &d, &consumed))
+      return FALSE;
+    if(memcmp(&d, &aExp[i], sizeof(d)) != 0)
+      return FALSE;
+    off += consumed;
+  }
+#endif
+
+  if(off != mapOff + mapLen)
+    return FALSE;
+
+  // [3] [[{"a":1}], [[{}]], []]
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 3)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 1)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 1)
+    return FALSE;
+  off += consumed;
+  if(!TcCborExpectKey(p, len, "a", &off))
+    return FALSE;
+  if(!FlyCborGetUint(p + off, len - off, &u, &consumed) || u != 1)
+    return FALSE;
+  off += consumed;
+  // [[{}]]
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 1)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 1)
+    return FALSE;
+  off += consumed;
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 0 ||
+     FlyCborGetType(p + off, len - off) != FLYCBOR_MAP)
+    return FALSE;
+  off += consumed;
+  // []
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 0 ||
+     FlyCborGetType(p + off, len - off) != FLYCBOR_ARRAY)
+    return FALSE;
+  off += consumed;
+
+  // [4] 30 maps, 2-byte header
+  if(!FlyCborGetCount(p + off, len - off, &count, &consumed) || count != 30 || consumed != 2)
+    return FALSE;
+  if(p[off] != 0x98 || p[off + 1] != 30)
+    return FALSE;
+  off += consumed;
+  for(i = 0; i < 30; ++i)
+  {
+    if(!FlyCborGetCount(p + off, len - off, &count2, &consumed) || count2 != 1)
+      return FALSE;
+    off += consumed;
+    if(!TcCborExpectKey(p, len, "i", &off))
+      return FALSE;
+    if(!FlyCborGetUint(p + off, len - off, &u, &consumed) || u != i)
+      return FALSE;
+    off += consumed;
+  }
+
+  UNUSED(type);
+  return (off == len) ? TRUE : FALSE;
+}
+
+/*!------------------------------------------------------------------------------------------------
+  Encode and decode a rich document with the public FlyCbor API, then walk it back.
+
+  Covers mixed nesting (arrays in arrays/maps, maps in arrays/maps), empty array and map,
+  uint/nint 1-9 byte headers including UINT64_MAX and INT64_MIN, UTF-8 keys and values,
+  empty and binary bytes, bool/null/undefined/simple, tags around scalars and containers,
+  PutEnd header growth at two nesting levels, size-only then exact-buffer encode, and Skip
+  over mixed items. With FLYCBOR_CFG_FLOAT, also floats.
+*///-----------------------------------------------------------------------------------------------
+void TcCborRichDocument(void)
+{
+  flyCbor_t   size;
+  flyCbor_t   copy;
+  uint8_t    *pBuf    = NULL;
+  uint8_t    *pCopy   = NULL;
+  size_t      len;
+  size_t      len2;
+  size_t      consumed;
+  uint8_t     aTiny[4];
+
+  FlyTestBegin();
+
+  // PutSimple: undefined, simple 32, reject 24-31 (encoder not in error)
+  FlyCborInit(&size, aTiny, sizeof(aTiny));
+  FlyTestAssert(FlyCborPutSimple(&size, FLYCBOR_SIMPLE_UNDEFINED) == 1 && aTiny[0] == 0xf7);
+  FlyCborInit(&size, aTiny, sizeof(aTiny));
+  FlyTestAssert(FlyCborPutSimple(&size, 32) == 2 && aTiny[0] == 0xf8 && aTiny[1] == 32);
+  FlyCborInit(&size, aTiny, sizeof(aTiny));
+  FlyTestAssert(FlyCborPutSimple(&size, 24) == 0);
+  FlyTestAssert(FlyCborPutSimple(&size, 31) == 0);
+  FlyTestAssert(FlyCborPutSimple(&size, 0) == 1 && aTiny[0] == 0xe0);
+  FlyTestAssert(FlyCborLen(&size) == 1);
+
+  // size-only, then exact-size buffer
+  FlyCborInit(&size, NULL, 0);
+  len = TcCborPutRich(&size);
+  FlyTestAssert(len != 0);
+  pBuf = FlyAlloc(len);
+  FlyTestAssert(pBuf);
+  FlyCborInit(&size, pBuf, len);
+  len2 = TcCborPutRich(&size);
+  FlyTestAssert(len2 == len);
+  FlyTestAssert(FlyCborSkip(pBuf, len, &consumed) && consumed == len);
+
+  if(!TcCborCheckRich(pBuf, len))
+  {
+    FlyTestPrintf("structural walk failed, %zu bytes:\n", len);
+    FlyTestDump(pBuf, (unsigned)len);
+    FlyTestFailed();
+  }
+
+  // one byte too small fails and doesn't overrun; size-only still matches
+  {
+    uint8_t *pShort = FlyAlloc(len);
+    FlyTestAssert(pShort);
+    memcpy(pShort, pBuf, len);
+    memset(pShort, 0xa5, len);
+    FlyCborInit(&size, pShort, len - 1);
+    FlyTestAssert(TcCborPutRich(&size) == 0);
+    FlyTestAssert(pShort[len - 1] == 0xa5);
+    FlyFree(pShort);
+  }
+
+  // decode walk, re-encode with the public API, exact bytes
+  pCopy = FlyAlloc(len);
+  FlyTestAssert(pCopy);
+  FlyCborInit(&copy, pCopy, len);
+  FlyTestAssert(TcCborCopy(&copy, pBuf, len, &consumed) && consumed == len);
+  FlyTestAssert(FlyCborLen(&copy) == len);
+  if(!TcCborCmp(pCopy, FlyCborLen(&copy), pBuf, len))
+    FlyTestFailed();
+  FlyTestAssert(TcCborCheckRich(pCopy, len));
+
+  if(FlyTestVerbose())
+    FlyTestPrintf("\nrich document %zu bytes\n", len);
+
+  FlyTestEnd();
+  if(pBuf)
+    FlyFree(pBuf);
+  if(pCopy)
+    FlyFree(pCopy);
+}
+
+
 /*!------------------------------------------------------------------------------------------------
   JSON -> CBOR -> JSON with FlyJson and FlyCbor, built-in fixture
 *///-----------------------------------------------------------------------------------------------
@@ -1406,6 +2082,25 @@ void TcCborJsonRoundTrip(void)
   FlyFree(szOut);
   pCbor = NULL;
   szOut = NULL;
+
+  // array-in-array JSON (the former FlyJsonPutBegin bug) with exact CBOR bytes
+  {
+    static const char szArrArr[] = "[[1,2],[3],{\"a\":[[1],[2]]}]";
+    static const uint8_t aArrArr[] = {
+      0x83, 0x82, 0x01, 0x02, 0x81, 0x03, 0xa1, 0x61, 0x61, 0x82, 0x81, 0x01, 0x81, 0x02
+    };
+    FlyFree(pCbor);
+    FlyFree(szOut);
+    pCbor = NULL;
+    szOut = NULL;
+    FlyTestAssert(TcJsonRoundTrip(szArrArr, &pCbor, &cborLen, &szOut));
+    FlyTestAssert(TcCborCmp(pCbor, cborLen, aArrArr, sizeof(aArrArr)));
+    FlyTestAssert(strcmp(szOut, szArrArr) == 0);
+    FlyFree(pCbor);
+    FlyFree(szOut);
+    pCbor = NULL;
+    szOut = NULL;
+  }
 
   // fixture: compact JSON comes back byte for byte
   FlyTestAssert(FlyJsonIsJson(m_szJsonFixture));
@@ -1506,6 +2201,7 @@ int main(int argc, const char *argv[])
     { "TcCborUtf8",           TcCborUtf8 },
     { "TcCborTag",            TcCborTag },
     { "TcCborDepth",          TcCborDepth },
+    { "TcCborRichDocument",   TcCborRichDocument },
 #if FLYCBOR_CFG_FLOAT
     { "TcCborFloat",          TcCborFloat },
 #endif

@@ -12,13 +12,15 @@ license: <https://mit-license.org>
 
 - Depends only on the standard C99 library, no other dependencies
 - Assert; better asserts with custom output() and exit function cleanup
+- CBOR: encode/decode CBOR to/from C structures and variables
 - Configuration files: easy JSON and TOML handling
 - CLI: argument/option handling for quickly making useful command-line utilities
 - Embeddable: manu modules contain small code, are reentrant, use minimal stack and no heap
-- Code examples
+- Example code
 - Read/write/maniplate files easily, for example changing line endings between Windows and Linux
 - Heap: debug heap errors (overrun, use after free, memory leaks, etc...)
 - List: easy, generic, debugged linked list search, sort, add, delete
+- JSON: encode, decode JSON to/from C structures and variables
 - Keyboard: Generic raw keyboard input handling, detect idle, add custom keys
 - Logging: Generic text logging
 - Markdown: Easily convert markdown to HTML

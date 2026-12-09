@@ -45,8 +45,10 @@
 #include <string.h>       // for memcpy(), etc..
 #include <errno.h>
 
-#define FLY_VER        "0.9.6"
-#define FLY_VERNUM     906      // mod 100 for minor version, e.g. 100 is "1.0", 321 is "3.21"
+// version in both string and numeric form, 10002 can be read as 1_00_02 = version 1.0.2
+// minor versions and patches must be in range 0-99
+#define FLY_VER        "1.0.2"
+#define FLY_VERNUM     10002      
 
 // debug off if not defined on cmdline
 #define DEBUG_MIN       1

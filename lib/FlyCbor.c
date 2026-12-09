@@ -891,6 +891,22 @@ size_t FlyCborPutNull(hFlyCbor_t hCbor)
 }
 
 /*!------------------------------------------------------------------------------------------------
+  Put a simple value (major type 7): 0-23 (1 byte) or 32-255 (0xf8 + 1 byte). Simple values
+  24-31 are not well-formed (RFC 8949 3.3) and are rejected (returns 0, encoder not in error).
+  false, true and null can also be put with FlyCborPutBool() and FlyCborPutNull().
+
+  @param    hCbor     handle to encoder
+  @param    simple    0-23 or 32-255 (e.g. FLYCBOR_SIMPLE_UNDEFINED)
+  @return   1 or 2, or 0 if failed
+*///-----------------------------------------------------------------------------------------------
+size_t FlyCborPutSimple(hFlyCbor_t hCbor, uint8_t simple)
+{
+  if(simple >= 24 && simple < 32)
+    return 0;
+  return CborPutItem(hCbor, FLYCBOR_SIMPLE, simple, NULL, 0);
+}
+
+/*!------------------------------------------------------------------------------------------------
   Put a tag (major type 6). The next Put is the tagged item. The tag and its item together count
   as one item in the current array or map.
 
