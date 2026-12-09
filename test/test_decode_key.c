@@ -132,7 +132,7 @@ static int FindFiles(const char *szArgv0)
   return 1;
 }
 
-/* \033 or \e -> ESC. Returns byte count, or -1 if overflow / bad escape. */
+/* \033 or \e -> ESC, \r -> CR. Returns byte count, or -1 if overflow / bad escape. */
 static int Unescape(const char *sz, uint8_t *aOut, unsigned max)
 {
   unsigned n = 0;
@@ -152,6 +152,11 @@ static int Unescape(const char *sz, uint8_t *aOut, unsigned max)
     else if(sz[0] == '\\' && sz[1] == '\\')
     {
       b = '\\';
+      sz += 2;
+    }
+    else if(sz[0] == '\\' && sz[1] == 'r')   // \r = CR (0x0D), e.g. Esc CR = Shift-Enter
+    {
+      b = '\r';
       sz += 2;
     }
     else if(sz[0] == '\\')

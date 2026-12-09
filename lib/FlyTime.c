@@ -3,6 +3,14 @@
   Copyright 2024 Drew Gislason
   License: MIT <https://mit-license.org>
 *///***********************************************************************************************
+// nanosleep(), srandom(): make POSIX/BSD functions visible even with -std=c99
+// (_DEFAULT_SOURCE: Linux/glibc, _DARWIN_C_SOURCE: macOS)
+#ifndef _DEFAULT_SOURCE
+  #define _DEFAULT_SOURCE
+#endif
+#ifndef _DARWIN_C_SOURCE
+  #define _DARWIN_C_SOURCE
+#endif
 #include "FlyTime.h"
 #include <time.h>
 #include <sys/time.h>

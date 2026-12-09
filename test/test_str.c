@@ -418,7 +418,7 @@ void TcStrPathParent(void)
     { "~/",               0,  NULL },         // parent of $HOME (e.g. /Users/ on macOS, /home/ on Linux)
     { "~/Folder/..",      9,  "~/Folder/" },
     { "/file.c",          1,  "/" },
-    { "/",                0,  "/" },
+    { "/",                1,  "/" },          // root is its own parent, length 1 = strlen("/")
   };
 
   char        szPath[PATH_MAX];
@@ -488,6 +488,80 @@ void TcStrPathParent(void)
       FlyTestPrintf(" ... ok\n");
   }
 
+  // edge cases that depend on $HOME: set $HOME here, then restore it
+  {
+    typedef struct
+    {
+      const char *szHome;       // NULL: $HOME unset
+      const char *szPath;
+      unsigned    len;
+      const char *szExp;
+    } tcStrPathParentHome_t;
+
+    static const tcStrPathParentHome_t aHomeTests[] =
+    {
+      // $HOME unset or empty: parent of "~/" is "" with length 0
+      { NULL,           "~/",           0,  "" },
+      { "",             "~/",           0,  "" },
+      // $HOME with repeated trailing slashes: strip them all
+      { "/home/box//",  "~/",           6,  "/home/" },
+      { "/home/box///", "~/",           6,  "/home/" },
+      { "/home/box//",  "/home/box//",  6,  "/home/" },     // matching non-~ input
+      { "/home/box///", "/home/box///", 6,  "/home/" },
+      // $HOME is root: parent is "/", length 1 = strlen("/")
+      { "/",            "~/",           1,  "/" },
+      { "/",            "/",            1,  "/" },           // matching non-~ input
+      { "/",            "//",           1,  "/" },
+      { "/",            "///",          1,  "/" },
+    };
+
+    char    szSavedHome[PATH_MAX];
+    bool_t  fHadHome = FALSE;
+
+    pszHome = getenv("HOME");
+    if(pszHome != NULL)
+    {
+      FlyStrZCpy(szSavedHome, pszHome, sizeof(szSavedHome));
+      fHadHome = TRUE;
+    }
+
+    for(i = 0; i < NumElements(aHomeTests); ++i)
+    {
+      if(aHomeTests[i].szHome == NULL)
+        unsetenv("HOME");
+      else
+        setenv("HOME", aHomeTests[i].szHome, 1);
+
+      strcpy(szPath, aHomeTests[i].szPath);
+      len = FlyStrPathParent(szPath, sizeof(szPath));
+      if(FlyTestVerbose())
+        FlyTestPrintf("HOME %s: szPath %s, len %u, exp %s",
+          aHomeTests[i].szHome ? aHomeTests[i].szHome : "(unset)", aHomeTests[i].szPath,
+          aHomeTests[i].len, aHomeTests[i].szExp);
+      if(len != aHomeTests[i].len || (strcmp(szPath, aHomeTests[i].szExp) != 0))
+      {
+        if(FlyTestVerbose())
+          FlyTestPrintf(" ... failed\n");
+        FlyTestPrintf("HOME %s, %u: got len %u '%s', exp len %u '%s'\n",
+          aHomeTests[i].szHome ? aHomeTests[i].szHome : "(unset)", i, len, szPath,
+          aHomeTests[i].len, aHomeTests[i].szExp);
+        // restore $HOME before failing (FlyTestFailed jumps to the end of the test)
+        if(fHadHome)
+          setenv("HOME", szSavedHome, 1);
+        else
+          unsetenv("HOME");
+        FlyTestFailed();
+      }
+      else if(FlyTestVerbose())
+        FlyTestPrintf(" ... ok\n");
+    }
+
+    // restore $HOME
+    if(fHadHome)
+      setenv("HOME", szSavedHome, 1);
+    else
+      unsetenv("HOME");
+  }
   FlyTestEnd();
 }
 

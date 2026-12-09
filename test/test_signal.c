@@ -28,8 +28,11 @@ int TcSegFaultCallback(int sig)
 // helper to TcSignalSegFault()
 char TcSegFaultFunc2(char *p)
 {
-  *p = 0;
-  return *p;
+  // Writing through a NULL pointer is undefined behavior: clang at -O1 and above removes the
+  // write, so no SIGSEGV is raised and execution falls through. raise() delivers SIGSEGV reliably.
+  (void)p;
+  raise(SIGSEGV);
+  return 0;
 }
 
 // helper to TcSignalSegFault()

@@ -10,7 +10,7 @@
 
 // allows source to be compiled with gcc or g++ compilers
 #ifdef __cplusplus
-  #define EXTERN_C extern "C" {
+  extern "C" {
 #endif
 
 #ifndef FLY_TIME_TYPE

@@ -10,7 +10,7 @@
 
 // allows source to be compiled with gcc or g++ compilers
 #ifdef __cplusplus
-  #define EXTERN_C extern "C" {
+  extern "C" {
 #endif
 
 int       FlySemVerCmp      (const char *szVer1, const char *szVer2);

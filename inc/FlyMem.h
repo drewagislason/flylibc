@@ -10,7 +10,7 @@
 
 // allows source to be compiled with gcc or g++ compilers
 #ifdef __cplusplus
-  #define EXTERN_C extern "C" {
+  extern "C" {
 #endif
 
 // alloc, free routines, not-defined means use stlib.h, -DFLY_ALLOC=0 use FlyLibAlloc.c, -DFLY_ALLOC=1 = user supplied

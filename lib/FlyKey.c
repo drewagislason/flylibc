@@ -814,8 +814,10 @@ static unsigned FlyKeyDecFeed(sFlyKeyDec_t *pFlyKeyDec, int byte, flyKey_t *aKey
       else
       {
         // Esc + key = Alt-key (Linux/WSL default, Mac with "Use Option as Meta")
-        if(byte < ' ' && byte != 0)
-          FlyKeyDecEmit((flyKey_t)byte, aKeys, maxKeys, &n);   // Alt-Enter etc: drop Alt
+        if(byte == '\r')
+          FlyKeyDecEmit(FLY_KEY_SHIFT_ENTER, aKeys, maxKeys, &n);  // Esc CR: Shift-Return (macOS Terminal.app)
+        else if(byte < ' ' && byte != 0)
+          FlyKeyDecEmit((flyKey_t)byte, aKeys, maxKeys, &n);   // other Alt-control keys: drop Alt
         else
           FlyKeyDecEmit(FlyKeyDecAltChar(pFlyKeyDec, (unsigned)byte), aKeys, maxKeys, &n);
         pFlyKeyDec->state = FKD_IDLE;

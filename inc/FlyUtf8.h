@@ -11,7 +11,7 @@
 
 // allows source to be compiled with gcc or g++ compilers
 #ifdef __cplusplus
-  #define EXTERN_C extern "C" {
+  extern "C" {
 #endif
 
 #define UTF8_MAX            5

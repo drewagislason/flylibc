@@ -1959,15 +1959,38 @@ char * FlyStrPathOnlyLen(const char *szPath, int *pLen)
 }
 
 /*!------------------------------------------------------------------------------------------------
+  Collapse repeated trailing slashes in szPath down to a single trailing slash. A path that is all
+  slashes (e.g. "//", "///") becomes the root "/".
+
+  Examples: "/a//" -> "/a/", "/home/box//" -> "/home/box/", "///" -> "/"
+
+  @param    szPath    pointer to a file or folder path, modified in place
+*///-----------------------------------------------------------------------------------------------
+static void StrPathTrimSlashes(char *szPath)
+{
+  char  *pszEnd = szPath + strlen(szPath);
+
+  while((pszEnd > szPath + 1) && isslash(pszEnd[-1]) && isslash(pszEnd[-2]))
+  {
+    --pszEnd;
+    *pszEnd = '\0';
+  }
+}
+
+/*!------------------------------------------------------------------------------------------------
   Modify szPath to the parent folder of szPath. Result is always a folder (ends in a slash).
 
   * String manipulation only and does not check if any of the folders in the path exist
-  * The result is always a folder
+  * The result is always a folder (except "~/": "" if $HOME is unset or empty)
   * If size of szPath is too small, string will be truncated. Check that returned length < size
   * Parent of file (any string not ending in slash) is the enclosing folder)
-  * Length 0 is returned only if already at root
+  * Repeated trailing slashes are treated as one, e.g. "/a//" and "///" act like "/a/" and "/"
+  * The returned length is always strlen() of the resulting parent
+  * Root is its own parent: "/", "//", ... return "/" with length 1
+  * "~/": if $HOME is unset or empty, there is no home folder to find the parent of, so szPath is
+    set to "" and 0 is returned
 
-  Exanples:
+  Examples:
 
   szPath           | Returns | szPath (parent)
   ---------------- | ------- | -------
@@ -1981,23 +2004,45 @@ char * FlyStrPathOnlyLen(const char *szPath, int *pLen)
   ./folder/sub/    | 9       | ./folder/
   ../folder/       | 3       | ../
   ~/Work/          | 2       | ~/
-  ~/               | 7       | /Users/
+  ~/               | n       | parent of $HOME (e.g. /Users/ on macOS, /home/ on Linux)
+  ~/               | 0       | "" (if $HOME is unset or empty)
   ~/Folder/..      | 9       | ~/Folder/
   /Users/me/work/  | 10      | /Users/me/
   /Users/me/file.c | 10      | /Users/me/
   /file.c          | 1       | /
-  /                | 0       | /
+  /                | 1       | /
 
   @param    szPath    on input path to file or folder/, on output, parent
   @param    size      sizeof szPath
-  @return   length of parent
+  @return   length of parent (strlen of szPath on output)
 *///-----------------------------------------------------------------------------------------------
 unsigned FlyStrPathParent(char *szPath, unsigned size)
 {
   const char szDotDot[] = "../";
+  const char *szHome;
   char       *psz;
   unsigned    len       = 0;
   bool_t      fAllDots  = FALSE;
+
+  // e.g. parent of "~/" is the parent of $HOME ("/Users/" on macOS, "/home/" on Linux)
+  if(*szPath == '~' && isslash(szPath[1]) && szPath[2] == '\0')
+  {
+    szHome = FlyStrPathHome();
+
+    // $HOME unset or empty: no home folder, return "" and 0
+    if((szHome == NULL) || (*szHome == '\0'))
+    {
+      if(size > 0)
+        *szPath = '\0';
+      return 0;
+    }
+
+    // replace "~/" with $HOME, then find the parent of that path below
+    FlyStrZCpy(szPath, szHome, size);
+  }
+
+  // treat repeated trailing slashes as one, e.g. "/a//" -> "/a/", "///" -> "/"
+  StrPathTrimSlashes(szPath);
 
   psz = szPath;
   if(*psz == '.')
@@ -2005,28 +2050,13 @@ unsigned FlyStrPathParent(char *szPath, unsigned size)
     while(*psz && (*psz == '.' || isslash(*psz)))
       ++psz;
     if(*psz == '\0')
-    fAllDots = TRUE; 
+      fAllDots = TRUE;
   }
 
-  // e.g. "/", no parent , return 0
+  // e.g. "/", no parent, root is its own parent
   if(isslash(*szPath) && szPath[1] == '\0')
   {
-    len = 0;
-  }
-
-  // e.g. parent of "~/" is "/Users"
-  else if(*szPath == '~' && isslash(szPath[1]) && szPath[2] == '\0')
-  {
-    FlyStrZCpy(szPath, FlyStrPathHome(), size);
-    psz = FlyStrLastSlash(szPath);
-    if(psz && psz[1] == '\0')
-      psz = FlyStrPrevSlash(szPath, psz - 1);
-    if(psz)
-    {
-      ++psz;
-      *psz = '\0';
-      len = strlen(szPath);
-    }
+    len = strlen(szPath);
   }
 
   // find parent

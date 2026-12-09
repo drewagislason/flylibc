@@ -23,10 +23,14 @@ cc test_json.c -c -I. -I../inc/ -Wall -Werror -o out/test_json.o
 cc out/test_json.o ../lib/flylibc.a -o test_json
 cc test_key.c -c -I. -I../inc/ -Wall -Werror -o out/test_key.o
 cc out/test_key.o ../lib/flylibc.a -o test_key
+cc test_decode_key.c -c -I. -I../inc/ -Wall -Werror -o out/test_decode_key.o
+cc out/test_decode_key.o ../lib/flylibc.a -o test_decode_key
 cc test_list.c -c -I. -I../inc/ -Wall -Werror -o out/test_list.o
 cc out/test_list.o ../lib/flylibc.a -o test_list
 cc test_log.c -c -I. -I../inc/ -Wall -Werror -o out/test_log.o
 cc out/test_log.o ../lib/flylibc.a -o test_log
+cc test_markdown.c -c -I. -I../inc/ -Wall -Werror -o out/test_markdown.o
+cc out/test_markdown.o ../lib/flylibc.a -o test_markdown
 cc test_sec.c -c -I. -I../inc/ -Wall -Werror -o out/test_sec.o
 cc out/test_sec.o ../lib/flylibc.a -o test_sec
 cc test_semver.c -c -I. -I../inc/ -Wall -Werror -o out/test_semver.o
