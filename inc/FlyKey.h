@@ -187,6 +187,8 @@ typedef unsigned char flyKey_t;
 #define FLY_KEY_INSERT            234  // Esc[2~
 #define FLY_KEY_PASTE_BEGIN       235  // pseudo key, bracketed paste start Esc[200~
 #define FLY_KEY_PASTE_END         236  // pseudo key, bracketed paste end   Esc[201~
+#define FLY_KEY_SHIFT_ENTER       237  // Shift-Return (soft return): Esc[27;2;13~ (xterm modifyOtherKeys),
+                                       // Esc[13;2u (CSI u / kitty), or a user key binding
 
 #define FLY_KEY_IDLE            253  // idle quit waiting for key
 #define FLY_KEY_MENU_ENTER      254  // pseudo key

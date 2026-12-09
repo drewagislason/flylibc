@@ -217,3 +217,9 @@ Ctrl-Backspace	154	\033[3;5~	\033[3;5~	^F728	all	Ctrl-Delete	-
 Delete	211	\033[3;3~	\033[3;3~	~F728	all	Option-Delete	-
 Delete	211	\033[3;6~	\033[3;6~	^$F728	all	Ctrl-Shift-Delete	-
 Delete	211	\033[3;4~	\033[3;4~	~$F728	all	Option-Shift-Delete	-
+Shift-Enter	237	\033[27;2;13~	\033[27;2;13~	$000D	all	-	-
+Shift-Enter	237	\033[13;2u	-	-	form	-	-
+Shift-Enter	237	\033[27;4;13~	-	-	form	-	-
+Shift-Enter	237	\033[13;4u	-	-	form	-	-
+Shift-Enter	237	\033[27;6;13~	-	-	form	-	-
+Shift-Enter	237	\033[13;6u	-	-	form	-	-

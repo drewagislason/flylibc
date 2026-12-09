@@ -329,6 +329,7 @@ static const sFlyKeyNames_t maFlyKeyNames[] =
   { (const char *)"Insert",           FLY_KEY_INSERT },
   { (const char *)"PasteBegin",       FLY_KEY_PASTE_BEGIN },
   { (const char *)"PasteEnd",         FLY_KEY_PASTE_END },
+  { (const char *)"Shift-Enter",      FLY_KEY_SHIFT_ENTER },
   { (const char *)"Alt-E",      FLY_KEY_ALT_E },
   { (const char *)"Alt-I",      FLY_KEY_ALT_I },
   { (const char *)"Alt-N",      FLY_KEY_ALT_N },
@@ -506,7 +507,7 @@ static flyKey_t FlyKeyDecMapChar(unsigned cp, unsigned mods)
   switch(cp)
   {
     case 27:  return FLY_KEY_ESC;
-    case 13:  return FLY_KEY_ENTER;
+    case 13:  return (mods & FKD_MOD_SHIFT) ? FLY_KEY_SHIFT_ENTER : FLY_KEY_ENTER;
     case 9:   return (mods & FKD_MOD_SHIFT) ? FLY_KEY_BACK_TAB : FLY_KEY_TAB;
     case 8:
     case 127: return (mods & FKD_MOD_CTRL) ? FLY_KEY_CTRL_BACKSPACE : FLY_KEY_BACKSPACE;
