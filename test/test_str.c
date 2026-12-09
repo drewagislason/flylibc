@@ -162,14 +162,13 @@ void TcStrPath(void)
   const  char  *psz;
   char          szPath[PATH_MAX];
   char          szPath2[PATH_MAX];
-  char          szShort[8];
   unsigned      i;
 
   FlyTestBegin();
 
   // test FlyStrPathHome, FlyStrPathHomeExpand
   psz = FlyStrPathHome();
-  if(!psz || strlen(psz) < sizeof(szShort)) // /Users/me
+  if(!psz || *psz == '\0')                 // $HOME must be set (e.g. /Users/me, /home/me)
     FlyTestFailed();
 
   // verify expanding ~/ is same as $HOME
@@ -396,7 +395,7 @@ void TcStrPathParent(void)
   {
     const char *szPath;
     unsigned    len;
-    const char *szExp;
+    const char *szExp;        // NULL: expected is the parent folder of $HOME
   } tcStrPathParent_t;
 
   static const tcStrPathParent_t aTests[] =
@@ -416,40 +415,73 @@ void TcStrPathParent(void)
     { "../..",            9,  "../../../" },
     { "../../",           9,  "../../../" },
     { "~/Work/",          2,  "~/" },
-    { "~/",               7,  "/Users/" },
+    { "~/",               0,  NULL },         // parent of $HOME (e.g. /Users/ on macOS, /home/ on Linux)
     { "~/Folder/..",      9,  "~/Folder/" },
     { "/file.c",          1,  "/" },
     { "/",                0,  "/" },
   };
 
-  char      szPath[32];
-  unsigned  i;
-  unsigned  len;
-  bool_t    fFailed = TRUE;
+  char        szPath[PATH_MAX];
+  char        szExp[PATH_MAX];
+  const char *pszHome;
+  const char *psz;
+  const char *szExpRow;
+  unsigned    expLen;
+  unsigned    i;
+  unsigned    len;
+  bool_t      fFailed = TRUE;
 
   FlyTestBegin();
+
+  // expected parent of "~/" is the folder that contains $HOME (portable: /Users/ on macOS,
+  // /home/ on Linux, ...). Computed here independently of FlyStrPathParent().
+  strcpy(szExp, "./");
+  pszHome = FlyStrPathHome();
+  if(pszHome != NULL && isslash(*pszHome))
+  {
+    strcpy(szExp, pszHome);
+    psz = szExp + strlen(szExp);
+    while(psz > szExp + 1 && isslash(psz[-1]))     // ignore trailing slashes
+      --psz;
+    while(psz > szExp && !isslash(psz[-1]))        // back up over the last folder name
+      --psz;
+    if(psz == szExp)
+      psz = szExp + 1;                              // root itself
+    szExp[psz - szExp] = '\0';
+  }
 
   if(FlyTestVerbose())
     FlyTestPrintf("\n");
   for(i = 0; i < NumElements(aTests); ++i)
   {
+    if(aTests[i].szExp == NULL)
+    {
+      szExpRow = szExp;
+      expLen   = strlen(szExp);
+    }
+    else
+    {
+      szExpRow = aTests[i].szExp;
+      expLen   = aTests[i].len;
+    }
+
     // verboseness
     if(FlyTestVerbose())
-      FlyTestPrintf("%u: szPath %s, len %u, exp %s", i, aTests[i].szPath, aTests[i].len, aTests[i].szExp);
+      FlyTestPrintf("%u: szPath %s, len %u, exp %s", i, aTests[i].szPath, expLen, szExpRow);
 
     // test
     strcpy(szPath, aTests[i].szPath);
     fFailed = FALSE;
     len = FlyStrPathParent(szPath, sizeof(szPath));
-    if(len != aTests[i].len || (strcmp(szPath, aTests[i].szExp) != 0))
+    if(len != expLen || (strcmp(szPath, szExpRow) != 0))
       fFailed = TRUE;
     if(fFailed)
     {
       if(FlyTestVerbose())
         FlyTestPrintf(" ... failed\n");
-      FlyTestPrintf("%u: got len %u, exp len %u\n", i, len, aTests[i].len);
+      FlyTestPrintf("%u: got len %u, exp len %u\n", i, len, expLen);
       FlyTestPrintf("got: %s\n", szPath);
-      FlyTestPrintf("exp: %s\n", aTests[i].szExp);
+      FlyTestPrintf("exp: %s\n", szExpRow);
       FlyTestFailed();
     }
     if(FlyTestVerbose())
