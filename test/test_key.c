@@ -24,21 +24,21 @@ static void PrintKeyAndBytes(flyKey_t key)
 }
 
 /*!------------------------------------------------------------------------------------------------
-  Test getting keys and presenting valuye and name
+  Test getting keys and presenting value and name
 *///-----------------------------------------------------------------------------------------------
-void FlyTestKey(void)
+void FlyTestKeyCodes(void)
 {
   flyKey_t  key;
 
   FlyTestBegin();
 
-  FlyTestPrintf("Press any key. Press ENTER to quit (pass). Press ESC to fail.\n");
+  FlyTestPrintf("Press any key. Press '.' to pass. Press ESC to fail.\n");
   FlyTestPrintf("Each line shows the key and the raw bytes (hex) the terminal sent for it.\n");
   while(1)
   {
     key = FlyKeyGetKey();
     PrintKeyAndBytes(key);
-    if(key == FLY_KEY_ENTER)
+    if(key == (flyKey_t)'.')
       break;
     if(key == FLY_KEY_ESC)
       FlyTestFailed();
@@ -432,7 +432,7 @@ int main(int argc, const char *argv[])
   const char          szName[] = "test_key";
   const sTestCase_t   aTestCases[] =
   { 
-    { "FlyTestKey",         FlyTestKey,       "M"   },
+    { "FlyTestKeyCodes",    FlyTestKeyCodes,  "M"   },
     { "FlyTestKeyIdle",     FlyTestKeyIdle,   "M"   },
     { "FlyTestKeyCtrl",     FlyTestKeyCtrl,   "M"   },
     { "FlyTestKeyRawBytes", FlyTestKeyRawBytes, "M" },
