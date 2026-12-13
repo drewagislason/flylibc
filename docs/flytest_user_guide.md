@@ -7,7 +7,7 @@ Automated testing is critical to any product. This test framework may aid in tha
 FlyTest is used to test [flylibc](https://github.com/drewagislason/flylibc), a C library that
 augments the standard lib. However, FlyTest can be used to test anything.
 
-**Features**
+## Features
 
 - Encourages Test Driven Design
 - Parsable markdown log-file produced for test run records or finding failure context
@@ -46,7 +46,7 @@ Any given test case has one of three results (a stubbed test is Skipped):
 Running a test suite provides a summary of passed, failed and skipped (in colors green, red,
 yellow). For example:
 
-```
+```bash
 $ ./test_cli -a
 TcCliSimple                             Passed
 TcCliBool                               Passed
@@ -78,8 +78,7 @@ Run all test suites with summary using the provided bash script `testall.sh`.
 
 Every test suite program created has the same options, as
 
-
-```
+```bash
 $ test_cli --help
 
 test_cli
@@ -105,7 +104,7 @@ section of this document.
 
 To list all the test casess in a test suite, use `-l` (lowercase L for list).
 
-The verbose option `-v` sets the verbose level (0-n). Default verbose is 0. 
+The verbose option `-v` sets the verbose level (0-n). Default verbose is 0.
 
 ## FlyTest Example
 
@@ -162,7 +161,7 @@ int main(int argc, const char *argv[])
 
 Running this test suite produces the following results:
 
-```
+```bash
 $ test_example
 
 Options: automated 0, verbose 0, machine 0, filter: (none), tags: (none)
@@ -214,15 +213,15 @@ start a new log file, simply delete the file "test.log".
 
 The log is a text file and contains the following data:
 
-* A large banner to make finding test runs each
-* C compiler version
-* Git SHA (if in a repository and git is installed)
-* Command-line options to the test_suite program.
-* A set of keywords to aid in 
+- A large banner to make finding test runs each
+- C compiler version
+- Git SHA (if in a repository and git is installed)
+- Command-line options to the test_suite program.
+- A set of keywords to aid in
 
 A sample log file is shown below.
 
-```
+```text
 =======  -----  -----   ---  -----  =======
 _______    |    |__    /       |    _______
            |    |      ----    |           

@@ -8,14 +8,13 @@ MIT license: <https://mit-license.org>
 
 ## Overview
 
-**Features**
-
 - Depends only on the standard C99 library, no other dependencies
 - Assert; better asserts with custom output() and exit function cleanup
 - CBOR: encode/decode CBOR to/from C structures and variables
-- Configuration files: easy JSON and TOML handling
-- CLI: argument/option handling for quickly making useful command-line utilities
-- Embeddable: manu modules contain small code, are reentrant, use minimal stack and no heap
+- JSON: encode/decode JSON to/from C structures and variables
+- TOML: encode/decode TOML to/from C structures and variables
+- CLI: argument/option handling for quickly making command-line utilities
+- Embeddable: many modules contain small code, are reentrant, use minimal stack and no heap
 - Example code
 - Read/write/maniplate files easily, for example changing line endings between Windows and Linux
 - Heap: debug heap errors (overrun, use after free, memory leaks, etc...)
@@ -56,7 +55,7 @@ git, although you can use HTTP and password if you prefer.
 Once C and git are installed, open a terminal window create a folder where you will do C projects.
 Then clone flylibc, make the library, and try out some examples:
 
-```
+```bash
 $ git clone git@github.com:drewagislason/flylibc.git
 $ cd flylibc/lib
 $ ./makeall.sh
@@ -118,7 +117,7 @@ FlyUtf8        | y  | UTF-8 string handling
 
 ## Project Layout
 
-```
+```txt
 bin       compiled versions of the tools go, including flylibc.a
 docs      API and coding documentation
 examples  a few example programs using flylibc

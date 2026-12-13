@@ -9,7 +9,7 @@ Programming Lanugage" by Brian Kernighan and Dennis Ritchie.
 This one borrows from modern languages, like Rust, and attempts to keep things as simple as
 possible. Someday, a style checker/converter may be built to this specificiation.
 
-Feel free to use this for your projects. It is licensed under the MIT license. See: 
+Feel free to use this for your projects. It is licensed under the MIT license. See:
 
 <https://mit-license.org>
 
@@ -54,16 +54,16 @@ This is the quick reference. See the next chapter for a more in-depth discussion
  where you live." - John Woods
 
 "Any fool can write code that a computer can understand. Good programmers write code that humans
- can understand." ― Martin Fowler
+ can understand." - Martin Fowler
 
 "That's the thing about people who think they hate computers. What they really hate is lousy
- programmers." ― Larry Niven
+ programmers." Larry Niven
 
-"Walking on water and developing software from a specification are easy if both are frozen." 
-― Edward V. Berard
+"Walking on water and developing software from a specification are easy if both are frozen."
+by Edward V. Berard
 
 "The most important property of a program is whether it accomplishes the intention of its user."
-- C.A.R. Hoare
+by C.A.R. Hoare
 
 "Heisenbug: (from Heisenberg's Uncertainty Principle in quantum physics) A bug that disappears or
 alters its behavior when one attempts to probe or isolate it." - anonymous
@@ -81,7 +81,7 @@ Code is read/modified/fixed much more often than it is constructed. Hence write 
 * Take time to name things well
 * Prefer existing, tested functions (e.g. standard C library, your own tested code)
 * Develop libraries of useful tested functions/methods/classes over time
-* Version control everthing, code, planning, etc... Prefer git
+* Version control everthing (usually git), code, planning, etc...
 
 The biggest mistake is solving the wrong problem. Truly understand what is needed. Try mock-ups.
 Meet with the users of the code, customers, early and often. Keep discussing until there is
@@ -137,9 +137,10 @@ char * FlyStrLineStr(const char *szHaystack, const char *szNeedle)
 
 ### 3.1 - Line Length 100
 
-Generally, you don't want coding lines to go off the right side of the screen or require scrolling to view.
+Generally, you don't want coding lines to go off the right side of the screen or require scrolling
+to view.
 
-On today's laptops and desktop screens. 100 columns can be viewed side-by-side for comparison. 
+On today's laptops and desktop screens. 100 columns can be viewed side-by-side for comparison.
 
 Probably doesn't need to be stricly enforced. There certainly are exceptions.
 
@@ -151,7 +152,8 @@ Ideally indents would be tabs and all other whitespace would be spaces, but many
 that setting (they can do all tabs or all spaces of a certain width but not tab indent and space
 everything else).
 
-An article on tabs vs spaces: <https://stackoverflow.com/questions/11492179/tabs-vs-space-indentation>
+An article on tabs vs spaces:
+<https://stackoverflow.com/questions/11492179/tabs-vs-space-indentation>
 
 This specification chose 2 space indents because it is enough for code to be obviosly indented and
 doesn't eat up the line length.
@@ -191,7 +193,8 @@ snake_case for functions and variables and ignore this part of the guide.
 
 The standard C library is lowercase, `strcpy()` or `fprintf()` or snake_case, `clock_gettime()`.
 
-This specification uses `MixedCase()` for classes/methods/functions and `char * szCamelCase` for variables.
+This specification uses `MixedCase()` for classes/methods/functions and `char * szCamelCase` for
+variables.
 
 Arguments for:
 
@@ -241,7 +244,7 @@ memory? Use a constant.
 
 Constants are in `UPPER_SNAKE_CASE`.
 
-```
+```c
 #define PERSON_NAME_SIZE  32
 typedef struct
 {
@@ -506,7 +509,7 @@ instantiated in .c++ files.
 void       FlyError(const char *szExpr, const char *szFile, const char *szFunc, unsigned line);
 
 #if DEBUG
-  #define  FlyAssertDbg(expr)       ((expr) ? (void)0 : FlyError(#expr, __FILE__, __func__, __LINE__))
+  #define  FlyAssertDbg(expr) ((expr) ? (void)0 : FlyError(#expr, __FILE__, __func__, __LINE__))
 #else
   #define  FlyAssertDbg(expr)
 #endif
@@ -540,7 +543,7 @@ C++. use the following pattern for each .h file. For example, for FlyCli.h, use:
 ### 3.14 - Prefer ASCII
 
 Most modern editors can support unicode in some form. This specification prefers UTF-8 if foreign
-language or emoji are required in either coding variable/function names or in data.
+languages or emoji are required in either coding variable/function names, data, or comments.
 
 ```c
 const char szHelloWorld[] = u8"こんにちは 🌎";  // hello world in Japanese with Emoji
@@ -555,7 +558,8 @@ There are some modern features, however, if you keep most (all?) of your code to
 specification, you will support a wider variety of compilers (especially older or embedded
 compilers).
 
-For a list features C version, see: <https://en.wikipedia.org/wiki/C_(programming_language)#History>
+For a list features C version, see:
+<https://en.wikipedia.org/wiki/C_(programming_language)#History>
 
 ### 3.16 - Don't Change All Code To Match This Style Guide
 
