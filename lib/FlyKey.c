@@ -183,6 +183,8 @@ static const uint8_t mpFlyKeyAltQuote[]       = { 195,166 };
 static const uint8_t mpFlyKeyAltComma[]       = { 226,137,164 };
 static const uint8_t mpFlyKeyAltPeriod[]      = { 226,137,165 };
 static const uint8_t mpFlyKeyAltSlash[]       = { 195,183 };
+static const uint8_t mpFlyKeyAltShiftEqual[]  = { 0xc2, 0xb1 };        // U+00B1, Option-Shift-=
+static const uint8_t mpFlyKeyAltShiftDash[]   = { 0xe2, 0x80, 0x94 };  // U+2014, Option-Shift--
 
 
 static const sFlyKeySeq_t maFlyKeySequences[] =
@@ -221,6 +223,8 @@ static const sFlyKeySeq_t maFlyKeySequences[] =
   { mpFlyKeyAltComma, (const char *)"Alt-,", sizeof(mpFlyKeyAltComma), FLY_KEY_ALT_COMMA },
   { mpFlyKeyAltPeriod, (const char *)"Alt-.", sizeof(mpFlyKeyAltPeriod), FLY_KEY_ALT_PERIOD },
   { mpFlyKeyAltSlash, (const char *)"Alt-/", sizeof(mpFlyKeyAltSlash), FLY_KEY_ALT_SLASH },
+  { mpFlyKeyAltShiftEqual, (const char *)"Alt-Shift-=", sizeof(mpFlyKeyAltShiftEqual), FLY_KEY_ALT_SHIFT_EQUAL },
+  { mpFlyKeyAltShiftDash, (const char *)"Alt-Shift--", sizeof(mpFlyKeyAltShiftDash), FLY_KEY_ALT_SHIFT_DASH },
   { mpFlyKeyFn1, (const char *)"Fn1", sizeof(mpFlyKeyFn1), FLY_KEY_FN1 },
   { mpFlyKeyFn2, (const char *)"Fn2", sizeof(mpFlyKeyFn2), FLY_KEY_FN2 },
   { mpFlyKeyFn3, (const char *)"Fn3", sizeof(mpFlyKeyFn3), FLY_KEY_FN3 },
@@ -477,6 +481,8 @@ static flyKey_t FlyKeyDecAltChar(const sFlyKeyDec_t *pFlyKeyDec, unsigned c)
   {
     case '-':   return FLY_KEY_ALT_DASH;
     case '=':   return FLY_KEY_ALT_EQUAL;
+    case '+':   return FLY_KEY_ALT_SHIFT_EQUAL;   // Shift-Alt-= (Esc +)
+    case '_':   return FLY_KEY_ALT_SHIFT_DASH;    // Shift-Alt-- (Esc _)
     case '[':   return FLY_KEY_ALT_LEFT_BRACE;
     case ']':   return FLY_KEY_ALT_RIGHT_BRACE;
     case '\\':  return FLY_KEY_ALT_BACKSLASH;
@@ -1497,12 +1503,25 @@ unsigned FlyKeyLastBytes(uint8_t *pBytes, unsigned size)
 flyKey_t FlyKeyDecodeSeq(const uint8_t *pBytes, unsigned nBytes)
 {
   sFlyKeyDec_t  dec;
+  unsigned      iSeq;
   flyKey_t      aKeys[FKD_MAX_OUT];
   unsigned      n = 0;
   unsigned      i;
 
   if(pBytes == NULL || nBytes == 0)
     return FLY_KEY_NONE;
+
+  // macOS Option keys arrive as UTF-8 (e.g. e2 80 93 = Alt--). FlyKeyGetKey() matches those
+  // with the sequence table, so do the same here for a whole UTF-8 sequence.
+  if(pBytes[0] >= 0x80)
+  {
+    for(iSeq = 0; iSeq < NumElements(maFlyKeySequences); ++iSeq)
+    {
+      if(maFlyKeySequences[iSeq].len == nBytes &&
+         memcmp(maFlyKeySequences[iSeq].pKeySeq, pBytes, nBytes) == 0)
+        return maFlyKeySequences[iSeq].key;
+    }
+  }
 
   FlyKeyDecInit(&dec);
   for(i = 0; i < nBytes && n < FKD_MAX_OUT; ++i)

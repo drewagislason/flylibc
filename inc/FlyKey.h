@@ -190,6 +190,10 @@ typedef unsigned char flyKey_t;
 #define FLY_KEY_SHIFT_ENTER       237  // Shift-Return (soft return): Esc CR (macOS Terminal.app),
                                        // Esc[27;2;13~ (xterm modifyOtherKeys), Esc[13;2u (CSI u / kitty),
                                        // or a user key binding
+#define FLY_KEY_ALT_SHIFT_EQUAL   238  // Alt-Shift-= (Shift-Alt-=, types +): c2 b1 (U+00B1, macOS
+                                       // Option-Shift-=), Esc +, Esc[27;4;43~
+#define FLY_KEY_ALT_SHIFT_DASH    239  // Alt-Shift-- (Shift-Alt--, types _): e2 80 94 (U+2014, macOS
+                                       // Option-Shift--), Esc _, Esc[27;4;95~
 
 #define FLY_KEY_IDLE            253  // idle quit waiting for key
 #define FLY_KEY_MENU_ENTER      254  // pseudo key

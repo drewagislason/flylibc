@@ -224,3 +224,19 @@ Shift-Enter	237	\033[13;4u	-	-	form	-	-
 Shift-Enter	237	\033[27;6;13~	-	-	form	-	-
 Shift-Enter	237	\033[13;6u	-	-	form	-	-
 Shift-Enter	237	\033\r	-	-	none	Shift-Return (Terminal.app)	-
+
+# macOS Terminal.app Option keys arrive as UTF-8 characters (not Esc sequences), written here as
+# \xNN bytes. Option-= is U+2260, Option-- is U+2013, Option-Shift-= is U+00B1 (plus-minus),
+# Option-Shift-- is U+2014 (em dash). Esc + / Esc _ are the Meta forms (Option as Meta, Linux).
+Alt-=	213	\xe2\x89\xa0	-	-	none	Option-= (macOS)	-
+Alt--	212	\xe2\x80\x93	-	-	none	Option-- (macOS)	-
+Alt-Shift-=	238	\xc2\xb1	-	-	none	Option-Shift-= (macOS)	-
+Alt-Shift-=	238	\033+	-	-	form	-	-
+Alt-Shift-=	238	\033\033+	-	-	form	-	-
+Alt-Shift-=	238	\033[27;4;43~	-	-	form	-	-
+Alt-Shift-=	238	\033[43;4u	-	-	form	-	-
+Alt-Shift--	239	\xe2\x80\x94	-	-	none	Option-Shift-- (macOS)	-
+Alt-Shift--	239	\033_	-	-	form	-	-
+Alt-Shift--	239	\033\033_	-	-	form	-	-
+Alt-Shift--	239	\033[27;4;95~	-	-	form	-	-
+Alt-Shift--	239	\033[95;4u	-	-	form	-	-

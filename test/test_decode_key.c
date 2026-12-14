@@ -159,6 +159,16 @@ static int Unescape(const char *sz, uint8_t *aOut, unsigned max)
       b = '\r';
       sz += 2;
     }
+    else if(sz[0] == '\\' && sz[1] == 'x' && isxdigit((unsigned char)sz[2]) &&
+             isxdigit((unsigned char)sz[3]))   // \xNN = byte, e.g. \xc2\xb1 = Option-Shift-=
+    {
+      char szHex[3];
+      szHex[0] = sz[2];
+      szHex[1] = sz[3];
+      szHex[2] = '\0';
+      b = (uint8_t)strtoul(szHex, NULL, 16);
+      sz += 4;
+    }
     else if(sz[0] == '\\')
       return -1;
     else
