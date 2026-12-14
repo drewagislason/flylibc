@@ -1702,7 +1702,7 @@ static bool_t TcCborCheckRich(const uint8_t *p, size_t len)
     return FALSE;
   off += used;
 
-  // [2] rich map — Skip the whole map, then walk it
+  // [2] rich map - Skip the whole map, then walk it
   mapOff = off;
   if(FlyCborGetType(p + off, len - off) != FLYCBOR_MAP)
     return FALSE;
