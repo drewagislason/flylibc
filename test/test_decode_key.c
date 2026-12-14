@@ -82,11 +82,14 @@ static int FindFiles(const char *szArgv0)
 {
   char        szBin[512];
   char        szTry[PATH_MAX_X];
+  char        szTableDir[PATH_MAX_X];
+  char        szBeside[PATH_MAX_X + 64];
   const char *szEnv;
   const char *sz;
   const char *aTable[16];
-  const char *aScript[16];
-  unsigned    nt = 0, ns = 0;
+  const char *aScript[8];
+  unsigned    nt = 0;
+  unsigned    ns = 0;
 
   memset(m_szTablePath, 0, sizeof(m_szTablePath));
   memset(m_szScriptPath, 0, sizeof(m_szScriptPath));
@@ -108,27 +111,18 @@ static int FindFiles(const char *szArgv0)
     return 0;
   snprintf(m_szTablePath, sizeof(m_szTablePath), "%s", sz);
 
+  // script: FLYKEY_BINDINGS_SH, then next to the TSV, then the current directory
   szEnv = getenv("FLYKEY_BINDINGS_SH");
   if(szEnv && szEnv[0])
     aScript[ns++] = szEnv;
-  aScript[ns++] = "../../mac/flykey_terminal_bindings.sh";
-  aScript[ns++] = "../mac/flykey_terminal_bindings.sh";
+  DirOf(m_szTablePath, szTableDir, sizeof(szTableDir));
+  snprintf(szBeside, sizeof(szBeside), "%s/flykey_terminal_bindings.sh", szTableDir);
+  aScript[ns++] = szBeside;
   aScript[ns++] = "flykey_terminal_bindings.sh";
-  snprintf(szTry, sizeof(szTry), "%s/../../mac/flykey_terminal_bindings.sh", szBin);
-  /* szTry reused — need a stable buffer. Use m_szScriptPath as scratch only after table is set. */
   aScript[ns] = NULL;
-
-  /* search list first (stable literals), then argv-relative */
   sz = FindExisting(aScript);
   if(sz)
     snprintf(m_szScriptPath, sizeof(m_szScriptPath), "%s", sz);
-  else
-  {
-    char szRel[PATH_MAX_X];
-    snprintf(szRel, sizeof(szRel), "%s/../../mac/flykey_terminal_bindings.sh", szBin);
-    if(FindExisting((const char *[]){ szRel, NULL }))
-      snprintf(m_szScriptPath, sizeof(m_szScriptPath), "%s", szRel);
-  }
   return 1;
 }
 
