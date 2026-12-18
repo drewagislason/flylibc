@@ -103,8 +103,8 @@ void AnsiSetAttr(fflyAttr_t attr)
 *///---------------------------------------------------------------------------------
 void AnsiGetRowsCols(unsigned * pRows, unsigned * pCols)
 {
-  struct winsize w;
-  ioctl(0, TIOCGWINSZ, &w);
+  struct winsize w = { 0 };
+  ioctl(0, TIOCGWINSZ, &w); // might fail if use </dev/null
   *pRows = (unsigned)w.ws_row;
   *pCols = (unsigned)w.ws_col;
 }
