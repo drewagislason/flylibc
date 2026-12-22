@@ -84,18 +84,17 @@ flytime_t FlyTimeMsDiff(flytime_t timeMs)
 
 /*!-----------------------------------------------------------------------------------------------
   Get the current # of milliseconds.  
-  NOTE: this can roll-over if time_t is less than 64-bits
+  NOTE: this can roll-over if flytime_t is less than 64-bits
 
-  @param    milliseconds
   @return   current time from epoch in ms
 *///-----------------------------------------------------------------------------------------------
 flytime_t FlyTimeMsGet(void)
 {
   struct timeval  tv;
-  long            timeStamp;
+  flytime_t timeStamp;
 
   FLY_TIME_GET(&tv, NULL);
-  timeStamp = 1000UL * tv.tv_sec + (unsigned long)(tv.tv_usec / 1000);
+  timeStamp = ((flytime_t)1000) * tv.tv_sec + (unsigned long)(tv.tv_usec / 1000);
 
   return timeStamp;
 }

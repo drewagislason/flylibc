@@ -14,7 +14,7 @@
 #endif
 
 #ifndef FLY_TIME_TYPE
-typedef size_t flytime_t;
+typedef int64_t flytime_t;
 #endif
 
 #define FLY_TIME_EPOCH_SIZE       26
