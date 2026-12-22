@@ -105,8 +105,10 @@ flytime_t FlyTimeMsGet(void)
   @param    milliseconds
   @return   none
 *///-----------------------------------------------------------------------------------------------
-void FlyTimeMsSleep(unsigned long milliseconds)
+void FlyTimeMsSleep(flytime_t milliseconds)
 {
+  if(milliseconds <= 0)
+    return;
    struct timespec tv = {
        milliseconds / 1000,             // seconds
        (milliseconds % 1000) * 1000000  // microseconds
@@ -151,8 +153,10 @@ flytime_t FlyTimeUsGet(void)
   @param    milliseconds
   @return   none
 *///-----------------------------------------------------------------------------------------------
-void FlyTimeUsSleep(unsigned long microseconds)
+void FlyTimeUsSleep(flytime_t microseconds)
 {
+  if(microseconds <= 0)
+    return;
    struct timespec tv = {
        microseconds / (time_t)1000000,  // seconds
        (microseconds % (long)1000000)   // microseconds

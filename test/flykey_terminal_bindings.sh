@@ -20,7 +20,7 @@
 #   --dump         print the bindings this script would write (term_key|send|name), change nothing.
 #                  Combine with --all / --xterm-option-lr. Reads flykey_sequences.tsv (next to the
 #                  script, or FLYKEY_SEQUENCES). No macOS or Terminal needed. This is what
-#                  test/test_decode_key runs.
+#                  test/test_seq_of_key runs.
 #   --verify       check the named profile's keyMapBoundKeys against the table; change nothing.
 #                  Exit 0 if every expected binding is present and correct, 1 if any is missing or
 #                  different, 2 on a usage/profile error. Safe to run while Terminal is open.

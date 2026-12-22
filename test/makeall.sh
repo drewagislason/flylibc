@@ -7,6 +7,12 @@ cc test_aes.c -c -I. -I../inc/ -Wall -Werror -o out/test_aes.o
 cc out/test_aes.o ../lib/flylibc.a -o test_aes
 cc test_ansi.c -c -I. -I../inc/ -Wall -Werror -o out/test_ansi.o
 cc out/test_ansi.o ../lib/flylibc.a -o test_ansi
+cc test_bundle.c -c -I. -I../inc/ -Wall -Werror -o out/test_bundle.o
+cc out/test_bundle.o ../lib/flylibc.a -o test_bundle
+cc test_decode.c -c -I. -I../inc/ -Wall -Werror -o out/test_decode.o
+cc out/test_decode.o ../lib/flylibc.a -o test_decode
+cc test_dtn_time.c -c -I. -I../inc/ -Wall -Werror -o out/test_dtn_time.o
+cc out/test_dtn_time.o ../lib/flylibc.a -o test_dtn_time
 cc test_base64.c -c -I. -I../inc/ -Wall -Werror -o out/test_base64.o
 cc out/test_base64.o ../lib/flylibc.a -o test_base64
 cc test_cbor.c -c -I. -I../inc/ -Wall -Werror -o out/test_cbor.o
@@ -23,8 +29,8 @@ cc test_json.c -c -I. -I../inc/ -Wall -Werror -o out/test_json.o
 cc out/test_json.o ../lib/flylibc.a -o test_json
 cc test_key.c -c -I. -I../inc/ -Wall -Werror -o out/test_key.o
 cc out/test_key.o ../lib/flylibc.a -o test_key
-cc test_decode_key.c -c -I. -I../inc/ -Wall -Werror -o out/test_decode_key.o
-cc out/test_decode_key.o ../lib/flylibc.a -o test_decode_key
+cc test_seq_of_key.c -c -I. -I../inc/ -Wall -Werror -o out/test_seq_of_key.o
+cc out/test_seq_of_key.o ../lib/flylibc.a -o test_seq_of_key
 cc test_list.c -c -I. -I../inc/ -Wall -Werror -o out/test_list.o
 cc out/test_list.o ../lib/flylibc.a -o test_list
 cc test_log.c -c -I. -I../inc/ -Wall -Werror -o out/test_log.o

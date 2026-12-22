@@ -71,6 +71,26 @@ OBJ_TEST_CLI = \
 	$(OBJS_TEST_BASE) \
 	$(OUT)/test_cli.o
 
+OBJ_TEST_BUNDLE = \
+	$(OBJS_TEST_BASE) \
+	$(OUT)/FlyBundle.o \
+	$(OUT)/FlyCbor.o \
+	$(OUT)/FlyDecode.o \
+	$(OUT)/FlyDtnTime.o \
+	$(OUT)/FlyTime.o \
+	$(OUT)/test_bundle.o
+
+OBJ_TEST_DECODE = \
+	$(OBJS_TEST_BASE) \
+	$(OUT)/FlyDecode.o \
+	$(OUT)/test_decode.o
+
+OBJ_TEST_DTN_TIME = \
+	$(OBJS_TEST_BASE) \
+	$(OUT)/FlyDtnTime.o \
+	$(OUT)/FlyTime.o \
+	$(OUT)/test_dtn_time.o
+
 OBJ_TEST_BASE64 = \
 	$(OBJS_TEST_BASE) \
 	$(OUT)/FlyBase64.o \
@@ -102,11 +122,11 @@ OBJ_TEST_KEY = \
 	$(OUT)/FlySignal.o \
 	$(OUT)/test_key.o
 
-OBJ_TEST_DECODE_KEY = \
+OBJ_TEST_SEQ_OF_KEY = \
 	$(OBJS_TEST_BASE) \
 	$(OUT)/FlyKey.o \
 	$(OUT)/FlySignal.o \
-	$(OUT)/test_decode_key.o
+	$(OUT)/test_seq_of_key.o
 
 OBJ_TEST_LIST = \
 	$(OBJS_TEST_BASE) \
@@ -183,8 +203,8 @@ OBJ_FLY_SERVER = \
 	$(OUT)/FlySocket.o \
 	$(OUT)/test_server.o
 
-TEST_CASES = test_aes test_ansi test_base64 test_cbor test_cli test_example test_file test_flist test_json test_key \
-  test_decode_key test_list test_log test_markdown test_sec test_semver test_signal test_smart test_sort test_str \
+TEST_CASES = test_aes test_ansi test_base64 test_bundle test_cbor test_cli test_decode test_dtn_time test_example test_file test_flist test_json test_key \
+  test_seq_of_key test_list test_log test_markdown test_sec test_semver test_signal test_smart test_sort test_str \
   test_time test_toml test_utf8
 
 .PHONY: clean mkout SayAll SayDone
@@ -207,6 +227,18 @@ test_aes: mkout $(OBJ_TEST_AES)
 
 test_ansi: mkout $(OBJ_TEST_ANSI)
 	$(CC) $(LFLAGS) $@ $(OBJ_TEST_ANSI)
+	@echo Linked $@ ...
+
+test_bundle: mkout $(OBJ_TEST_BUNDLE)
+	$(CC) $(LFLAGS) $@ $(OBJ_TEST_BUNDLE)
+	@echo Linked $@ ...
+
+test_decode: mkout $(OBJ_TEST_DECODE)
+	$(CC) $(LFLAGS) $@ $(OBJ_TEST_DECODE)
+	@echo Linked $@ ...
+
+test_dtn_time: mkout $(OBJ_TEST_DTN_TIME)
+	$(CC) $(LFLAGS) $@ $(OBJ_TEST_DTN_TIME)
 	@echo Linked $@ ...
 
 test_base64: mkout $(OBJ_TEST_BASE64)
@@ -241,8 +273,8 @@ test_key: mkout $(OBJ_TEST_KEY)
 	$(CC) $(LFLAGS) $@ $(OBJ_TEST_KEY)
 	@echo Linked $@ ...
 
-test_decode_key: mkout $(OBJ_TEST_DECODE_KEY)
-	$(CC) $(LFLAGS) $@ $(OBJ_TEST_DECODE_KEY)
+test_seq_of_key: mkout $(OBJ_TEST_SEQ_OF_KEY)
+	$(CC) $(LFLAGS) $@ $(OBJ_TEST_SEQ_OF_KEY)
 	@echo Linked $@ ...
 
 test_list: mkout $(OBJ_TEST_LIST)

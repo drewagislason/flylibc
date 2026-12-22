@@ -48,7 +48,7 @@ void FlyTestTimeGetMs(void)
 
   timeMsOrg = FlyTimeMsGet();
   FlyTimeEpochStrLocal(timeMsOrg / 1000, szDateTime, sizeof(szDateTime));
-  FlyTestPrintf("\nCurrent UTC time st start of test %lu, %s\n", timeMsOrg, szDateTime);
+  FlyTestPrintf("\nCurrent UTC time st start of test %lld, %s\n", (long long)timeMsOrg, szDateTime);
 
   for(i = 0; i < NumElements(aWait); ++i)
   {
@@ -57,10 +57,10 @@ void FlyTestTimeGetMs(void)
     timeMs = FlyTimeMsGet();
     FlyTimeMsSleep(aWait[i]);
     timeDiffMs = FlyTimeMsDiff(timeMs);
-    printf("Slept %ld milliseconds...\n", timeDiffMs);
+    printf("Slept %lld milliseconds...\n", (long long)timeDiffMs);
     if(timeDiffMs < aWait[i])
     {
-      FlyLogPrintf("Failed to sleep %ld, got %ld\n", aWait[i], timeDiffMs);
+      FlyLogPrintf("Failed to sleep %ld, got %lld\n", aWait[i], (long long)timeDiffMs);
       FlyTestFailed();
     }
   }
@@ -68,8 +68,8 @@ void FlyTestTimeGetMs(void)
   timeMs = FlyTimeMsGet();
   timeDiffMs = FlyTimeMsDiff(timeMsOrg);
   FlyTimeEpochStrLocal(timeMs / 1000, szDateTime, sizeof(szDateTime));
-  FlyTestPrintf("Current UTC time at end of test %ld, %s\n", timeMs, szDateTime);
-  FlyTestPrintf("Diff for entire test: %ld\n", timeDiffMs);
+  FlyTestPrintf("Current UTC time at end of test %lld, %s\n", (long long)timeMs, szDateTime);
+  FlyTestPrintf("Diff for entire test: %lld\n", (long long)timeDiffMs);
   if(timeDiffMs > 5000L)
       FlyTestFailed();    
 
